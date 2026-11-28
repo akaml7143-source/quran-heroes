@@ -66,6 +66,7 @@ var surah_text_label: Label
 var child_walkers: Array[Node3D] = []
 var child_origins: Array[Vector3] = []
 var child_phases: Array[float] = []
+var child_rigs: Array[Dictionary] = []
 var child_walk_clock := 0.0
 
 func _ready() -> void:
@@ -142,7 +143,9 @@ func _build_environment() -> void:
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 180.0
 	add_child(sun)
 	_add_box("ساحة المدينة", Vector3(0, -0.25, 0), Vector3(500, 0.5, 500), Color(0.28, 0.55, 0.30))
 	_add_box("الشارع الرئيسي", Vector3(0, 0.02, -18), Vector3(20, 0.12, 260), Color(0.16, 0.18, 0.21))
@@ -184,6 +187,10 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
 	mat.albedo_color = color
 	mat.roughness = 0.88
 	node.material_override = mat
+	if label == "ساحة المدينة":
+		_apply_surface_texture(node, "res://assets/materials/grass_color.jpg", Vector3(90, 90, 1))
+	elif label == "الشارع الرئيسي" or label.contains("شارع طولي") or label.contains("شارع عرضي") or label == "طريق جانبي":
+		_apply_surface_texture(node, "res://assets/materials/asphalt_color.jpg", Vector3(36, 36, 1))
 	add_child(node)
 	if label == "ساحة المدينة" or (size.x >= 5.0 and size.y >= 3.5 and size.z >= 5.0):
 		var static_body := StaticBody3D.new()
@@ -196,6 +203,19 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
 		static_body.add_child(collision)
 		add_child(static_body)
 	return node
+
+func _apply_surface_texture(node: MeshInstance3D, texture_path: String, uv_scale: Vector3) -> void:
+	if not ResourceLoader.exists(texture_path):
+		return
+	var texture := load(texture_path) as Texture2D
+	if texture == null:
+		return
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.roughness = 0.94
+	material.uv1_scale = uv_scale
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.material_override = material
 
 func _add_playground(center: Vector3) -> void:
 	_add_box("منصة الألعاب", center + Vector3(0, 0.2, 0), Vector3(22, 0.35, 18), Color("#e8c66c"))
@@ -341,7 +361,8 @@ func _build_city_plaza(index: int, center: Vector3) -> void:
 	inner.top_radius = 8.8
 	inner.bottom_radius = 8.8
 	inner.height = 0.12
-	_add_city_mesh(inner, center + Vector3(0, 0.42, 0), [Color("#75b95f"), Color("#7dbd68"), Color("#d6b982"), Color("#8db5bd"), Color("#63a86a")][index % 5])
+	var inner_ground := _add_city_mesh(inner, center + Vector3(0, 0.42, 0), [Color("#75b95f"), Color("#7dbd68"), Color("#d6b982"), Color("#8db5bd"), Color("#63a86a")][index % 5])
+	_apply_surface_texture(inner_ground, "res://assets/materials/grass_color.jpg", Vector3(5, 5, 1))
 	# Decorative low bollards mark the pedestrian-only plaza perimeter.
 	for n in range(16):
 		var a := TAU * float(n) / 16.0
@@ -477,6 +498,194 @@ func _add_white_child(pos: Vector3, phase: float) -> void:
 	var kid := Node3D.new()
 	kid.position = pos
 	add_child(kid)
+	var shadow := MeshInstance3D.new()
+	var shadow_mesh := SphereMesh.new()
+	shadow_mesh.radius = 0.58
+	shadow_mesh.height = 0.10
+	shadow.mesh = shadow_mesh
+	shadow.position = Vector3(0, 0.035, 0)
+	shadow.scale = Vector3(1.0, 0.18, 0.68)
+	var shadow_material := StandardMaterial3D.new()
+	shadow_material.albedo_color = Color(0.08, 0.12, 0.10, 0.22)
+	shadow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_material.roughness = 1.0
+	shadow.material_override = shadow_material
+	kid.add_child(shadow)
+	var body := Node3D.new()
+	body.name = "AnimatedBody"
+	kid.add_child(body)
+	var robe_material := StandardMaterial3D.new()
+	robe_material.albedo_color = Color("#fffdf7")
+	robe_material.roughness = 0.66
+	robe_material.metallic = 0.0
+	robe_material.clearcoat_enabled = true
+	robe_material.clearcoat = 0.12
+	var robe := CylinderMesh.new()
+	robe.top_radius = 0.27
+	robe.bottom_radius = 0.46
+	robe.height = 1.12
+	robe.radial_segments = 40
+	robe.rings = 8
+	_add_rig_part(body, robe, Vector3(0, 0.69, 0), robe_material)
+	var upper_body := CapsuleMesh.new()
+	upper_body.radius = 0.285
+	upper_body.height = 0.72
+	_add_rig_part(body, upper_body, Vector3(0, 1.18, 0), robe_material)
+	var trim := TorusMesh.new()
+	trim.inner_radius = 0.25
+	trim.outer_radius = 0.285
+	var collar := _add_rig_part(body, trim, Vector3(0, 1.47, 0), robe_material)
+	collar.rotation.x = PI / 2.0
+	for button_y in [1.36, 1.22, 1.08, 0.94]:
+		var button_mesh := SphereMesh.new()
+		button_mesh.radius = 0.022
+		button_mesh.height = 0.044
+		var button_mat := StandardMaterial3D.new()
+		button_mat.albedo_color = Color("#d4c7a5")
+		_add_rig_part(body, button_mesh, Vector3(0, button_y, -0.283), button_mat)
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("#d9a27d")
+	skin.roughness = 0.72
+	var neck := CylinderMesh.new()
+	neck.top_radius = 0.10
+	neck.bottom_radius = 0.12
+	neck.height = 0.20
+	_add_rig_part(body, neck, Vector3(0, 1.47, 0), skin)
+	var head := SphereMesh.new()
+	head.radius = 0.275
+	head.height = 0.58
+	head.radial_segments = 32
+	head.rings = 20
+	_add_rig_part(body, head, Vector3(0, 1.72, 0), skin)
+	for side in [-1.0, 1.0]:
+		var ear := SphereMesh.new()
+		ear.radius = 0.075
+		ear.height = 0.13
+		_add_rig_part(body, ear, Vector3(side * 0.255, 1.72, -0.005), skin)
+	var eye_white := StandardMaterial3D.new()
+	eye_white.albedo_color = Color("#fffdf9")
+	var pupil_mat := StandardMaterial3D.new()
+	pupil_mat.albedo_color = Color("#38271f")
+	for side in [-1.0, 1.0]:
+		var eye := SphereMesh.new()
+		eye.radius = 0.060
+		eye.height = 0.078
+		_add_rig_part(body, eye, Vector3(side * 0.095, 1.76, -0.233), eye_white)
+		var pupil := SphereMesh.new()
+		pupil.radius = 0.027
+		pupil.height = 0.042
+		_add_rig_part(body, pupil, Vector3(side * 0.095, 1.755, -0.285), pupil_mat)
+		var brow := CapsuleMesh.new()
+		brow.radius = 0.014
+		brow.height = 0.075
+		var brow_node := _add_rig_part(body, brow, Vector3(side * 0.095, 1.845, -0.245), pupil_mat)
+		brow_node.rotation.z = side * 0.12
+	var nose := SphereMesh.new()
+	nose.radius = 0.038
+	nose.height = 0.07
+	_add_rig_part(body, nose, Vector3(0, 1.67, -0.292), skin)
+	var mouth := SphereMesh.new()
+	mouth.radius = 0.055
+	mouth.height = 0.018
+	var mouth_mat := StandardMaterial3D.new()
+	mouth_mat.albedo_color = Color("#8f4f45")
+	var smile := _add_rig_part(body, mouth, Vector3(0, 1.59, -0.267), mouth_mat)
+	smile.scale = Vector3(1.0, 0.28, 0.18)
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.285
+	cap_mesh.height = 0.22
+	var cap := _add_rig_part(body, cap_mesh, Vector3(0, 1.97, 0.01), robe_material)
+	cap.scale = Vector3(1.0, 0.48, 1.0)
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.27
+	hair_mesh.height = 0.20
+	var hair_mat := StandardMaterial3D.new()
+	hair_mat.albedo_color = Color("#352b27")
+	var hair := _add_rig_part(body, hair_mesh, Vector3(0, 1.89, 0.045), hair_mat)
+	hair.scale = Vector3(0.98, 0.35, 0.90)
+	# Articulated arms, hands, legs and sandals provide visible walk-cycle motion.
+	var arms: Array[Node3D] = []
+	var legs: Array[Node3D] = []
+	for side in [-1.0, 1.0]:
+		var arm_pivot := Node3D.new()
+		arm_pivot.position = Vector3(side * 0.28, 1.34, 0)
+		body.add_child(arm_pivot)
+		var sleeve := CapsuleMesh.new()
+		sleeve.radius = 0.105
+		sleeve.height = 0.58
+		_add_rig_part(arm_pivot, sleeve, Vector3(0, -0.25, 0), robe_material)
+		var cuff := TorusMesh.new()
+		cuff.inner_radius = 0.09
+		cuff.outer_radius = 0.105
+		var cuff_node := _add_rig_part(arm_pivot, cuff, Vector3(0, -0.51, 0), robe_material)
+		cuff_node.rotation.x = PI / 2.0
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.09
+		hand_mesh.height = 0.17
+		_add_rig_part(arm_pivot, hand_mesh, Vector3(0, -0.62, -0.01), skin)
+		arms.append(arm_pivot)
+		var leg_pivot := Node3D.new()
+		leg_pivot.position = Vector3(side * 0.16, 0.28, 0.02)
+		body.add_child(leg_pivot)
+		var trouser_leg := CapsuleMesh.new()
+		trouser_leg.radius = 0.105
+		trouser_leg.height = 0.46
+		_add_rig_part(leg_pivot, trouser_leg, Vector3(0, -0.16, 0), robe_material)
+		var sandal := CapsuleMesh.new()
+		sandal.radius = 0.09
+		sandal.height = 0.26
+		var sandal_mat := StandardMaterial3D.new()
+		sandal_mat.albedo_color = Color("#79573e")
+		var sandal_node := _add_rig_part(leg_pivot, sandal, Vector3(0, -0.39, -0.075), sandal_mat)
+		sandal_node.scale = Vector3(1.1, 0.55, 1.25)
+		legs.append(leg_pivot)
+	child_walkers.append(kid)
+	child_origins.append(pos)
+	child_phases.append(phase)
+	child_rigs.append({"body": body, "arms": arms, "legs": legs})
+
+func _add_rig_part(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, material: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _add_city_mesh_child(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _update_city_children(delta: float) -> void:
+	child_walk_clock += delta
+	for i in range(child_walkers.size()):
+		var phase := child_phases[i] + child_walk_clock * 1.55
+		var origin := child_origins[i]
+		# Bounded elliptical footpaths remain wholly inside pedestrian-only plazas.
+		child_walkers[i].position = origin + Vector3(sin(phase) * 2.0, 0.0, cos(phase) * 1.25)
+		child_walkers[i].rotation.y = atan2(cos(phase), -sin(phase))
+		var rig: Dictionary = child_rigs[i]
+		var swing := sin(phase * 2.0)
+		var body: Node3D = rig["body"]
+		body.position.y = 0.025 + absf(sin(phase * 4.0)) * 0.035
+		body.rotation.z = sin(phase) * 0.025
+		var arms: Array = rig["arms"]
+		var legs: Array = rig["legs"]
+		arms[0].rotation.x = swing * 0.48
+		arms[1].rotation.x = -swing * 0.48
+		legs[0].rotation.x = -swing * 0.34
+		legs[1].rotation.x = swing * 0.34
+
+	var kid := Node3D.new()
+	kid.position = pos
+	add_child(kid)
 	var robe := CapsuleMesh.new()
 	robe.radius = 0.34
 	robe.height = 1.15
@@ -525,7 +734,6 @@ func _update_city_children(delta: float) -> void:
 		child_walkers[i].position = origin + Vector3(sin(phase) * 2.1, absf(sin(phase * 2.0)) * 0.05, cos(phase) * 1.35)
 		child_walkers[i].rotation.y = atan2(cos(phase), -sin(phase))
 
-func _build_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
 	add_child(car)
