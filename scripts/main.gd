@@ -1,6 +1,6 @@
 extends Node3D
 
-const SURAH_NAMES := ["الكوثر", "العصر", "الإخلاص", "الفلق", "الناس", "النصر", "المسد", "قريش", "الفيل", "الماعون"]
+const SURAH_NAMES := ["الإخلاص", "الكوثر", "العصر", "النصر", "المسد", "الفلق", "الناس", "قريش", "الماعون", "القدر"]
 const RACE_SECONDS := 180.0
 
 var car: CharacterBody3D
@@ -18,11 +18,14 @@ var stage_label: Label
 var speed_label: Label
 var timer_label: Label
 var message_label: Label
+var child_label: Label
+var closing_label: Label
 var stage_panel: PanelContainer
 var name_edit: LineEdit
 var hold_buttons: Dictionary = {}
 
 func _ready() -> void:
+	_configure_controls()
 	_build_environment()
 	_build_car()
 	_build_camera()
@@ -55,6 +58,22 @@ func _physics_process(delta: float) -> void:
 	if car.global_position.length() > 230.0:
 		car.global_position = Vector3.ZERO
 		_show_message("رجعنا إلى ساحة المدينة")
+
+func _configure_controls() -> void:
+	for action in ["accelerate", "brake", "steer_left", "steer_right"]:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+	var bindings := {
+		"accelerate": [KEY_W, KEY_UP],
+		"brake": [KEY_S, KEY_DOWN],
+		"steer_left": [KEY_A, KEY_LEFT],
+		"steer_right": [KEY_D, KEY_RIGHT]
+	}
+	for action in bindings:
+		for keycode in bindings[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = keycode
+			InputMap.action_add_event(action, event)
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -91,6 +110,10 @@ func _build_environment() -> void:
 	_add_box("مسبح ترفيهي", Vector3(-58, 0.12, -55), Vector3(35, 0.25, 28), Color("#38a9d5"))
 	_add_box("ساحة التدريب", Vector3(0, 0.05, 70), Vector3(52, 0.15, 40), Color("#d9bd75"))
 	_add_gate(Vector3(0, 0, -115))
+	_add_box("طريق جانبي", Vector3(58, 0.02, -35), Vector3(90, 0.12, 12), Color("#34383d"))
+	_add_box("طريق جانبي", Vector3(-58, 0.02, -55), Vector3(70, 0.12, 12), Color("#34383d"))
+	_add_playground(Vector3(55, 0.2, -35))
+	_add_street_lamps()
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -105,6 +128,42 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
 	node.material_override = mat
 	add_child(node)
 	return node
+
+func _add_playground(center: Vector3) -> void:
+	_add_box("منصة الألعاب", center + Vector3(0, 0.2, 0), Vector3(22, 0.35, 18), Color("#e8c66c"))
+	_add_box("برج لعبة", center + Vector3(-5, 2.2, -2), Vector3(2, 4, 2), Color("#e56b54"))
+	_add_box("جسر لعبة", center + Vector3(0, 3.5, -2), Vector3(9, 0.5, 1.2), Color("#f3d46b"))
+	_add_box("منزلق", center + Vector3(5, 1.5, 2), Vector3(1.2, 0.25, 7), Color("#58b8d0"))
+	var wheel := MeshInstance3D.new()
+	var wheel_mesh := TorusMesh.new()
+	wheel_mesh.inner_radius = 3.2
+	wheel_mesh.outer_radius = 3.55
+	wheel.mesh = wheel_mesh
+	wheel.position = center + Vector3(0, 4.3, 7)
+	wheel.rotation.x = PI / 2.0
+	var wheel_mat := StandardMaterial3D.new()
+	wheel_mat.albedo_color = Color("#d85a8b")
+	wheel.material_override = wheel_mat
+	add_child(wheel)
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var pod := MeshInstance3D.new()
+		var pod_mesh := SphereMesh.new()
+		pod_mesh.radius = 0.42
+		pod_mesh.height = 0.84
+		pod.mesh = pod_mesh
+		pod.position = wheel.position + Vector3(cos(angle) * 3.35, sin(angle) * 3.35, 0)
+		var pod_mat := StandardMaterial3D.new()
+		pod_mat.albedo_color = [Color("#f3b83f"), Color("#54a9d6"), Color("#78b86a"), Color("#e77c62")][i % 4]
+		pod.material_override = pod_mat
+		add_child(pod)
+
+func _add_street_lamps() -> void:
+	for z in range(-105, 105, 30):
+		for side in [-1, 1]:
+			var x := float(side) * 11.5
+			_add_box("عمود إنارة", Vector3(x, 2.7, z), Vector3(0.18, 5.4, 0.18), Color("#48515a"))
+			_add_box("مصباح", Vector3(x, 5.45, z), Vector3(1.0, 0.16, 0.35), Color("#f8e9b0"))
 
 func _add_tree(pos: Vector3) -> void:
 	var trunk := _add_box("جذع شجرة", pos + Vector3(0, 1.2, 0), Vector3(0.55, 2.4, 0.55), Color("#80552f"))
@@ -148,6 +207,7 @@ func _build_car() -> void:
 	glass.metallic = 0.35
 	cabin.material_override = glass
 	car.add_child(cabin)
+	_add_car_detail(Vector3(0, 0, 0))
 	for x in [-1.05, 1.05]:
 		for z in [-1.25, 1.25]:
 			var wheel := MeshInstance3D.new()
@@ -165,6 +225,25 @@ func _build_car() -> void:
 	var flag_pole := _add_car_flag()
 	car.add_child(flag_pole)
 	car.position = Vector3(0, 0.65, 0)
+
+func _add_car_detail(_origin: Vector3) -> void:
+	_add_car_box(Vector3(0, 0.62, -1.94), Vector3(1.55, 0.22, 0.12), Color("#33383d"))
+	_add_car_box(Vector3(-0.68, 0.9, -1.94), Vector3(0.34, 0.2, 0.08), Color("#fff1bd"))
+	_add_car_box(Vector3(0.68, 0.9, -1.94), Vector3(0.34, 0.2, 0.08), Color("#fff1bd"))
+	_add_car_box(Vector3(-0.72, 0.78, 1.94), Vector3(0.32, 0.18, 0.08), Color("#e33d35"))
+	_add_car_box(Vector3(0.72, 0.78, 1.94), Vector3(0.32, 0.18, 0.08), Color("#e33d35"))
+	_add_car_box(Vector3(0, 0.55, -1.98), Vector3(0.72, 0.3, 0.07), Color("#22272c"))
+
+func _add_car_box(pos: Vector3, size: Vector3, color: Color) -> void:
+	var detail := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	detail.mesh = mesh
+	detail.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	detail.material_override = material
+	car.add_child(detail)
 
 func _add_car_flag() -> Node3D:
 	var flag_root := Node3D.new()
@@ -267,13 +346,25 @@ func _build_hud() -> void:
 	var panel_col := VBoxContainer.new()
 	stage_panel.add_child(panel_col)
 	message_label = _label("مرحباً بك في أبطال القرآن", 24)
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel_col.add_child(message_label)
+	child_label = _label("👦🏻", 62)
+	child_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel_col.add_child(child_label)
 	name_edit = LineEdit.new()
 	name_edit.placeholder_text = "اكتب اسم اللاعب"
 	name_edit.text = player_name
 	panel_col.add_child(name_edit)
-	var info := _label("اقرأ السورة ثم أكمل التحدي. يمكنك التجول بحرية في المدينة.", 17)
+	var info := _label("بطاقة السورة: اقرأ بهدوء، ثم أكّد الإكمال. استكشف المدينة بحرية.", 17)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel_col.add_child(info)
+	closing_label = _label("صَدَقَ اللهُ العَلِيُّ العَظِيمُ", 20)
+	closing_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel_col.add_child(closing_label)
+	var complete := Button.new()
+	complete.text = "أكملت قراءة السورة"
+	complete.pressed.connect(_on_surah_completed)
+	panel_col.add_child(complete)
 	var start := Button.new()
 	start.text = "ابدأ المغامرة"
 	start.pressed.connect(_start_stage)
