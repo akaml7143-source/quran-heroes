@@ -2,6 +2,14 @@ extends Node3D
 
 const SURAH_NAMES := ["الإخلاص", "الكوثر", "العصر", "النصر", "المسد", "الفلق", "الناس", "قريش", "الماعون", "القدر"]
 const RACE_SECONDS := 180.0
+const DESTINATIONS := [
+	"ميسان", "العمارة", "الكميت", "علي الغربي", "شيخ سعد", "الكوت",
+	"بغداد - الكرادة", "بغداد - المنصور", "بغداد - الأعظمية", "بغداد - الكاظمية",
+	"بغداد - مدينة الصدر", "بغداد - الجادرية", "بغداد - الرصافة", "بغداد - الكرخ",
+	"بغداد - الدورة", "بغداد - الشعب", "بغداد - اليرموك", "بغداد - زيونة",
+	"بغداد - البلديات", "بغداد - الحرية", "بغداد - الغزالية", "بغداد - العامرية",
+	"بغداد - السيدية", "بغداد - البياع", "بغداد - بغداد الجديدة"
+]
 
 var car: CharacterBody3D
 var camera: Camera3D
@@ -23,17 +31,22 @@ var closing_label: Label
 var stage_panel: PanelContainer
 var name_edit: LineEdit
 var hold_buttons: Dictionary = {}
+var car_wheels: Array[MeshInstance3D] = []
+var engine_audio: AudioStreamPlayer
 
 func _ready() -> void:
 	_configure_controls()
 	_build_environment()
 	_build_car()
+	_build_engine_audio()
 	_build_camera()
 	_build_hud()
 	_show_stage_card()
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	if engine_audio and sound_on:
+		engine_audio.pitch_scale = 0.75 + clampf(absf(speed) / max_speed, 0.0, 1.0) * 0.85
 	if race_time > 0.0 and stage_unlocked:
 		race_time = maxf(0.0, race_time - delta)
 		timer_label.text = "الوقت: %02d:%02d" % [int(race_time) / 60, int(race_time) % 60]
@@ -54,6 +67,8 @@ func _physics_process(delta: float) -> void:
 	var direction := -car.global_transform.basis.z
 	car.velocity = direction * speed
 	car.move_and_slide()
+	for wheel in car_wheels:
+		wheel.rotate_object_local(Vector3.UP, speed * delta / 0.43)
 	car.global_position.y = 0.65
 	if car.global_position.length() > 230.0:
 		car.global_position = Vector3.ZERO
@@ -114,6 +129,8 @@ func _build_environment() -> void:
 	_add_box("طريق جانبي", Vector3(-58, 0.02, -55), Vector3(70, 0.12, 12), Color("#34383d"))
 	_add_playground(Vector3(55, 0.2, -35))
 	_add_street_lamps()
+	_build_destination_network()
+	_add_city_landmarks()
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -165,6 +182,65 @@ func _add_street_lamps() -> void:
 			_add_box("عمود إنارة", Vector3(x, 2.7, z), Vector3(0.18, 5.4, 0.18), Color("#48515a"))
 			_add_box("مصباح", Vector3(x, 5.45, z), Vector3(1.0, 0.16, 0.35), Color("#f8e9b0"))
 
+func _build_destination_network() -> void:
+	for i in range(DESTINATIONS.size()):
+		var z := -118.0 + float(i) * (236.0 / float(DESTINATIONS.size() - 1))
+		var side := 1.0 if i % 2 == 0 else -1.0
+		_add_road_sign(DESTINATIONS[i], Vector3(side * 13.5, 0.0, z))
+
+func _add_road_sign(title: String, pos: Vector3) -> void:
+	for x_offset in [-2.7, 2.7]:
+		var post := MeshInstance3D.new()
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = 0.09
+		post_mesh.bottom_radius = 0.12
+		post_mesh.height = 4.1
+		post.mesh = post_mesh
+		post.position = pos + Vector3(x_offset, 2.05, 0.0)
+		var post_material := StandardMaterial3D.new()
+		post_material.albedo_color = Color("#66727b")
+		post.material_override = post_material
+		add_child(post)
+	_add_box("لوحة إرشادية", pos + Vector3(0, 3.45, 0), Vector3(6.2, 1.55, 0.22), Color("#176b57"))
+	var title_3d := Label3D.new()
+	title_3d.text = title
+	title_3d.font_size = 28
+	title_3d.outline_size = 7
+	title_3d.modulate = Color("#fff4d2")
+	title_3d.position = pos + Vector3(0, 3.33, -0.14)
+	title_3d.rotation.y = PI
+	add_child(title_3d)
+
+func _add_city_landmarks() -> void:
+	_add_box("ساحة أبطال القرآن", Vector3(38, 0.08, 54), Vector3(48, 0.18, 38), Color("#d8c18a"))
+	_add_box("مبنى مركز المعرفة", Vector3(38, 3.2, 48), Vector3(20, 6.4, 12), Color("#e8d6b2"))
+	_add_box("مدخل مركز المعرفة", Vector3(38, 1.35, 41.8), Vector3(4.2, 2.7, 0.25), Color("#80583c"))
+	_add_box("شريط واجهة المركز", Vector3(38, 5.35, 41.7), Vector3(19, 0.35, 0.28), Color("#1b705c"))
+	var sign := Label3D.new()
+	sign.text = "مركز أبطال القرآن"
+	sign.font_size = 38
+	sign.outline_size = 8
+	sign.modulate = Color("#fff3d5")
+	sign.position = Vector3(38, 5.55, 41.48)
+	add_child(sign)
+	var fountain := MeshInstance3D.new()
+	var fountain_mesh := CylinderMesh.new()
+	fountain_mesh.top_radius = 3.4
+	fountain_mesh.bottom_radius = 3.8
+	fountain_mesh.height = 0.55
+	fountain.mesh = fountain_mesh
+	fountain.position = Vector3(38, 0.45, 66)
+	var fountain_material := StandardMaterial3D.new()
+	fountain_material.albedo_color = Color("#4aaacb")
+	fountain_material.metallic = 0.18
+	fountain.material_override = fountain_material
+	add_child(fountain)
+	_add_box("ممشى الساحة", Vector3(38, 0.16, 58), Vector3(4, 0.12, 30), Color("#f1e1bd"))
+	_add_box("رصيف الطريق الأيمن", Vector3(11, 0.14, -18), Vector3(1.0, 0.22, 260), Color("#c8c0a9"))
+	_add_box("رصيف الطريق الأيسر", Vector3(-11, 0.14, -18), Vector3(1.0, 0.22, 260), Color("#c8c0a9"))
+	for z in [-8, -4, 0, 4, 8]:
+		_add_box("ممر عبور المشاة", Vector3(0, 0.14, 38 + float(z)), Vector3(19, 0.035, 0.8), Color("#f6f2e6"))
+
 func _add_tree(pos: Vector3) -> void:
 	var trunk := _add_box("جذع شجرة", pos + Vector3(0, 1.2, 0), Vector3(0.55, 2.4, 0.55), Color("#80552f"))
 	var crown := MeshInstance3D.new()
@@ -208,6 +284,12 @@ func _build_car() -> void:
 	cabin.material_override = glass
 	car.add_child(cabin)
 	_add_car_detail(Vector3(0, 0, 0))
+	_add_car_box(Vector3(0, 0.58, -1.55), Vector3(1.78, 0.24, 0.8), Color("#d9473e"))
+	_add_car_box(Vector3(0, 0.58, 1.55), Vector3(1.78, 0.24, 0.72), Color("#a92728"))
+	_add_car_box(Vector3(0, 0.7, -2.0), Vector3(1.65, 0.2, 0.12), Color("#363c42"))
+	_add_car_box(Vector3(0, 0.73, 1.98), Vector3(1.65, 0.2, 0.12), Color("#363c42"))
+	_add_car_box(Vector3(-1.1, 1.0, -0.25), Vector3(0.28, 0.22, 0.62), Color("#c93632"))
+	_add_car_box(Vector3(1.1, 1.0, -0.25), Vector3(0.28, 0.22, 0.62), Color("#c93632"))
 	for x in [-1.05, 1.05]:
 		for z in [-1.25, 1.25]:
 			var wheel := MeshInstance3D.new()
@@ -222,6 +304,19 @@ func _build_car() -> void:
 			tire.albedo_color = Color("#202124")
 			wheel.material_override = tire
 			car.add_child(wheel)
+			car_wheels.append(wheel)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.19
+			hub_mesh.bottom_radius = 0.19
+			hub_mesh.height = 0.31
+			hub.mesh = hub_mesh
+			hub.rotation.z = PI / 2.0
+			var hub_material := StandardMaterial3D.new()
+			hub_material.albedo_color = Color("#b9c3c9")
+			hub_material.metallic = 0.82
+			hub.material_override = hub_material
+			wheel.add_child(hub)
 	var flag_pole := _add_car_flag()
 	car.add_child(flag_pole)
 	car.position = Vector3(0, 0.65, 0)
@@ -233,6 +328,11 @@ func _add_car_detail(_origin: Vector3) -> void:
 	_add_car_box(Vector3(-0.72, 0.78, 1.94), Vector3(0.32, 0.18, 0.08), Color("#e33d35"))
 	_add_car_box(Vector3(0.72, 0.78, 1.94), Vector3(0.32, 0.18, 0.08), Color("#e33d35"))
 	_add_car_box(Vector3(0, 0.55, -1.98), Vector3(0.72, 0.3, 0.07), Color("#22272c"))
+	_add_car_box(Vector3(-0.82, 1.05, -0.25), Vector3(0.1, 0.28, 0.55), Color("#202a30"))
+	_add_car_box(Vector3(0.82, 1.05, -0.25), Vector3(0.1, 0.28, 0.55), Color("#202a30"))
+	_add_car_box(Vector3(-0.84, 0.94, -0.25), Vector3(0.26, 0.08, 0.28), Color("#a9d9e8"))
+	_add_car_box(Vector3(0.84, 0.94, -0.25), Vector3(0.26, 0.08, 0.28), Color("#a9d9e8"))
+	_add_car_box(Vector3(0, 0.93, -2.03), Vector3(0.9, 0.16, 0.08), Color("#31363b"))
 
 func _add_car_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	var detail := MeshInstance3D.new()
@@ -277,6 +377,28 @@ func _add_car_flag() -> Node3D:
 		flag_root.add_child(stripe)
 	return flag_root
 
+func _build_engine_audio() -> void:
+	var sample_rate := 22050
+	var samples := PackedByteArray()
+	for i in range(sample_rate):
+		var t := float(i) / float(sample_rate)
+		var wave := sin(TAU * 72.0 * t) * 0.55 + sin(TAU * 144.0 * t) * 0.2
+		var value := int(clampf(wave * 4200.0, -32767.0, 32767.0))
+		samples.append(value & 0xff)
+		samples.append((value >> 8) & 0xff)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = samples
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = sample_rate
+	engine_audio = AudioStreamPlayer.new()
+	engine_audio.stream = stream
+	engine_audio.volume_db = -18.0
+	add_child(engine_audio)
+	engine_audio.play()
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.current = true
@@ -316,13 +438,19 @@ func _build_hud() -> void:
 	right.offset_right = -20
 	right.offset_bottom = -18
 	root.add_child(right)
-	for pair in [["▲", "accelerate"], ["▼", "brake"], ["◀", "steer_left"], ["▶", "steer_right"]]:
+	var controls := GridContainer.new()
+	controls.columns = 2
+	controls.add_theme_constant_override("h_separation", 8)
+	controls.add_theme_constant_override("v_separation", 8)
+	right.add_child(controls)
+	for pair in [["▲", "accelerate"], ["◀", "steer_left"], ["▶", "steer_right"], ["▼", "brake"]]:
 		var b := Button.new()
 		b.text = pair[0]
-		b.custom_minimum_size = Vector2(72, 48)
+		b.custom_minimum_size = Vector2(78, 62)
+		b.add_theme_font_size_override("font_size", 25)
 		b.button_down.connect(_hold_action.bind(pair[1], true))
 		b.button_up.connect(_hold_action.bind(pair[1], false))
-		right.add_child(b)
+		controls.add_child(b)
 	var left_panel := VBoxContainer.new()
 	left_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	left_panel.offset_left = 18
@@ -330,14 +458,24 @@ func _build_hud() -> void:
 	left_panel.offset_right = 230
 	left_panel.offset_bottom = -18
 	root.add_child(left_panel)
-	stage_label = _label("السورة: الكوثر", 19)
+	stage_label = _label("السورة: الإخلاص", 19)
 	left_panel.add_child(stage_label)
 	speed_label = _label("السرعة: 0", 17)
 	left_panel.add_child(speed_label)
 	var horn := Button.new()
-	horn.text = "إعدادات الصوت"
+	horn.text = "الصوت: تشغيل"
 	horn.pressed.connect(_toggle_sound)
 	left_panel.add_child(horn)
+	var speed_controls := HBoxContainer.new()
+	left_panel.add_child(speed_controls)
+	var slower := Button.new()
+	slower.text = "سرعة -"
+	slower.pressed.connect(_change_max_speed.bind(-3.0))
+	speed_controls.add_child(slower)
+	var faster := Button.new()
+	faster.text = "سرعة +"
+	faster.pressed.connect(_change_max_speed.bind(3.0))
+	speed_controls.add_child(faster)
 	stage_panel = PanelContainer.new()
 	stage_panel.set_anchors_preset(Control.PRESET_CENTER)
 	stage_panel.custom_minimum_size = Vector2(420, 300)
@@ -406,9 +544,9 @@ func _start_stage() -> void:
 
 func _update_hud() -> void:
 	if speed_label:
-		speed_label.text = "السرعة: %d" % int(absf(speed) * 4.0)
+		speed_label.text = "السرعة: %d  | الحد: %d" % [int(absf(speed) * 4.0), int(max_speed * 4.0)]
 	if stage_label:
-		stage_label.text = "السورة: %s  |  %d/10" % [SURAH_NAMES[current_stage], current_stage + 1]
+		stage_label.text = "السورة: %s  | المنطقة: %s  | %d/10" % [SURAH_NAMES[current_stage], DESTINATIONS[current_stage % DESTINATIONS.size()], current_stage + 1]
 
 func _show_message(value: String) -> void:
 	if message_label:
@@ -417,12 +555,18 @@ func _show_message(value: String) -> void:
 
 func _toggle_sound() -> void:
 	sound_on = not sound_on
+	if engine_audio:
+		engine_audio.stream_paused = not sound_on
 	_show_message("الصوت: " + ("مفعّل" if sound_on else "متوقف"))
+
+func _change_max_speed(amount: float) -> void:
+	max_speed = clampf(max_speed + amount, 12.0, 32.0)
+	_show_message("السرعة القصوى: %d" % int(max_speed * 4.0))
 
 func _on_surah_completed() -> void:
 	stage_unlocked = false
 	stage_panel.visible = true
-	message_label.text = "أحسنت يا بطل القرآن!\nلقد أكملت سورة %s" % SURAH_NAMES[current_stage]
+	message_label.text = "أحسنت يا %s!\nلقد أكملت سورة %s" % [player_name, SURAH_NAMES[current_stage]]
 	if current_stage < SURAH_NAMES.size() - 1:
 		current_stage += 1
 		var next := Button.new()
