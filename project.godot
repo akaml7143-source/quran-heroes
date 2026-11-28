@@ -2,6 +2,7 @@
 config_version=5
 
 [application]
+config/icon="res://assets/quran_heroes_icon.svg"
 config/name="أبطال القرآن"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
