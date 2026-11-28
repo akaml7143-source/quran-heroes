@@ -736,6 +736,62 @@ func _build_car() -> void:
 	car.add_child(flag_pole)
 	car.position = Vector3(0, 0.0, 0)
 
+func _add_car_detail(_origin: Vector3) -> void:
+	_add_car_box(Vector3(0, 0.62, -1.94), Vector3(1.55, 0.22, 0.12), Color("#33383d"))
+	_add_car_box(Vector3(-0.68, 0.9, -1.94), Vector3(0.34, 0.2, 0.08), Color("#fff1bd"))
+	_add_car_box(Vector3(0.68, 0.9, -1.94), Vector3(0.34, 0.2, 0.08), Color("#fff1bd"))
+	_add_car_box(Vector3(-0.72, 0.78, 1.94), Vector3(0.32, 0.18, 0.08), Color("#e33d35"))
+	_add_car_box(Vector3(0.72, 0.78, 1.94), Vector3(0.32, 0.18, 0.08), Color("#e33d35"))
+	_add_car_box(Vector3(0, 0.55, -1.98), Vector3(0.72, 0.3, 0.07), Color("#22272c"))
+	_add_car_box(Vector3(-0.82, 1.05, -0.25), Vector3(0.1, 0.28, 0.55), Color("#202a30"))
+	_add_car_box(Vector3(0.82, 1.05, -0.25), Vector3(0.1, 0.28, 0.55), Color("#202a30"))
+	_add_car_box(Vector3(-0.84, 0.94, -0.25), Vector3(0.26, 0.08, 0.28), Color("#a9d9e8"))
+	_add_car_box(Vector3(0.84, 0.94, -0.25), Vector3(0.26, 0.08, 0.28), Color("#a9d9e8"))
+	_add_car_box(Vector3(0, 0.93, -2.03), Vector3(0.9, 0.16, 0.08), Color("#31363b"))
+
+func _add_car_box(pos: Vector3, size: Vector3, color: Color) -> void:
+	var detail := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	detail.mesh = mesh
+	detail.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	detail.material_override = material
+	car.add_child(detail)
+
+func _add_car_flag() -> Node3D:
+	var flag_root := Node3D.new()
+	flag_root.position = Vector3(0, 1.9, 0.3)
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.035
+	pole_mesh.bottom_radius = 0.035
+	pole_mesh.height = 1.1
+	pole.mesh = pole_mesh
+	pole.position.y = 0.5
+	flag_root.add_child(pole)
+	var flag := MeshInstance3D.new()
+	var flag_mesh := BoxMesh.new()
+	flag_mesh.size = Vector3(0.95, 0.58, 0.035)
+	flag.mesh = flag_mesh
+	flag.position = Vector3(0.48, 0.82, 0)
+	var flag_mat := StandardMaterial3D.new()
+	flag_mat.albedo_color = Color("#ffffff")
+	flag.material_override = flag_mat
+	flag_root.add_child(flag)
+	for y in [-0.18, 0.0, 0.18]:
+		var stripe := MeshInstance3D.new()
+		var stripe_mesh := BoxMesh.new()
+		stripe_mesh.size = Vector3(0.96, 0.19, 0.045)
+		stripe.mesh = stripe_mesh
+		stripe.position = Vector3(0.48, 0.82 + y, -0.025)
+		var stripe_mat := StandardMaterial3D.new()
+		stripe_mat.albedo_color = Color("#ce292e") if y > 0 else (Color("#ffffff") if y == 0 else Color("#168044"))
+		stripe.material_override = stripe_mat
+		flag_root.add_child(stripe)
+	return flag_root
+
 func _build_engine_audio() -> void:
 	var sample_rate := 22050
 	var samples := PackedByteArray()
