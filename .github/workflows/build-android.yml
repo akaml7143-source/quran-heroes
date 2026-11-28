@@ -49,6 +49,13 @@ jobs:
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$JAVA_HOME/bin/java"
           test -f "$HOME/.android/debug.keystore"
+      - name: Download CC0 PBR surface textures
+        run: |
+          mkdir -p assets/materials
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/petroulacl/fps-buildings-env-kit/main/environment/ground-textures/ambientcg/Asphalt021_2K-JPG/Asphalt021_2K-JPG_Color.jpg" -o assets/materials/asphalt_color.jpg
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/petroulacl/fps-buildings-env-kit/main/environment/ground-textures/ambientcg/Grass004_2K-JPG/Grass004_2K-JPG_Color.jpg" -o assets/materials/grass_color.jpg
+          test -s assets/materials/asphalt_color.jpg
+          test -s assets/materials/grass_color.jpg
       - name: Import project
         run: godot --headless --editor --path . --quit
       - name: Export Android APK
