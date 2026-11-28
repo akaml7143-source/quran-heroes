@@ -2,6 +2,24 @@ extends Node3D
 
 const SURAH_NAMES := ["الإخلاص", "الكوثر", "العصر", "النصر", "المسد", "الفلق", "الناس", "قريش", "الماعون", "القدر"]
 const RACE_SECONDS := 180.0
+
+const CITY_NAMES := [
+	"مدينة المنتزهات", "مدينة الحدائق", "مدينة المطاعم", "مدينة الكراج",
+	"مدينة الملعب", "مدينة قاعة الملاكمة", "مدينة المكتبة والعلوم",
+	"مدينة السوق والرحلات", "مدينة التكافل والخبز", "مدينة النجوم والحديقة الليلية"
+]
+const SURAH_TEXT := [
+	"قُلْ هُوَ اللَّهُ أَحَدٌ\nاللَّهُ الصَّمَدُ\nلَمْ يَلِدْ وَلَمْ يُولَدْ\nوَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ",
+	"إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ\nفَصَلِّ لِرَبِّكَ وَانْحَرْ\nإِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ",
+	"وَالْعَصْرِ\nإِنَّ الْإِنسَانَ لَفِي خُسْرٍ\nإِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ",
+	"إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ\nوَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا\nفَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ إِنَّهُ كَانَ تَوَّابًا",
+	"تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ\nمَا أَغْنَىٰ عَنْهُ مَالُهُ وَمَا كَسَبَ\nسَيَصْلَىٰ نَارًا ذَاتَ لَهَبٍ\nوَامْرَأَتُهُ حَمَّالَةَ الْحَطَبِ\nفِي جِيدِهَا حَبْلٌ مِّن مَّسَدٍ",
+	"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ\nمِن شَرِّ مَا خَلَقَ\nوَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ\nوَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ\nوَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+	"قُلْ أَعُوذُ بِرَبِّ النَّاسِ\nمَلِكِ النَّاسِ\nإِلَٰهِ النَّاسِ\nمِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ\nالَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ\nمِنَ الْجِنَّةِ وَالنَّاسِ",
+	"لِإِيلَافِ قُرَيْشٍ\nإِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ\nفَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ\nالَّذِي أَطْعَمَهُم مِّن جُوعٍ وَآمَنَهُم مِّنْ خَوْفٍ",
+	"أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ\nفَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ\nوَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ\nفَوَيْلٌ لِّلْمُصَلِّينَ\nالَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ\nالَّذِينَ هُمْ يُرَاءُونَ\nوَيَمْنَعُونَ الْمَاعُونَ",
+	"إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ\nوَمَا أَدْرَاكَ مَا لَيْلَةُ الْقَدْرِ\nلَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ\nتَنَزَّلُ الْمَلَائِكَةُ وَالرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم مِّن كُلِّ أَمْرٍ\nسَلَامٌ هِيَ حَتَّىٰ مَطْلَعِ الْفَجْرِ"
+]
 const DESTINATIONS := [
 	"ميسان", "العمارة", "الكميت", "علي الغربي", "شيخ سعد", "الكوت",
 	"بغداد - الكرادة", "بغداد - المنصور", "بغداد - الأعظمية", "بغداد - الكاظمية",
@@ -44,6 +62,11 @@ var settings_button: Button
 var settings_box: VBoxContainer
 var volume_db := -18.0
 var course_finished := false
+var surah_text_label: Label
+var child_walkers: Array[Node3D] = []
+var child_origins: Array[Vector3] = []
+var child_phases: Array[float] = []
+var child_walk_clock := 0.0
 
 func _ready() -> void:
 	_load_player_profile()
@@ -65,6 +88,7 @@ func _process(delta: float) -> void:
 		if race_time <= 0.0:
 			_on_time_expired()
 	_update_hud()
+	_update_city_children(delta)
 
 func _physics_process(delta: float) -> void:
 	if car == null:
@@ -147,6 +171,7 @@ func _build_environment() -> void:
 	_build_destination_network()
 	_build_city_road_network()
 	_add_city_landmarks()
+	_build_ten_cities()
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -295,6 +320,210 @@ func _add_gate(pos: Vector3) -> void:
 	_add_box("بوابة السورة", pos + Vector3(-5, 3, 0), Vector3(1, 6, 1), Color("#e4bd55"))
 	_add_box("بوابة السورة", pos + Vector3(5, 3, 0), Vector3(1, 6, 1), Color("#e4bd55"))
 	_add_box("قوس البوابة", pos + Vector3(0, 6, 0), Vector3(11, 1, 1), Color("#e4bd55"))
+
+
+func _build_ten_cities() -> void:
+	# Every pedestrian plaza is set well inside the blocks, away from the main and side roads.
+	var z_positions := [-78.0, -32.0, 13.0, 58.0, 103.0]
+	for i in range(10):
+		var side := -1.0 if i < 5 else 1.0
+		var row := i % 5
+		var center := Vector3(side * 43.0, 0.0, z_positions[row])
+		_build_city_plaza(i, center)
+
+func _build_city_plaza(index: int, center: Vector3) -> void:
+	var platform := CylinderMesh.new()
+	platform.top_radius = 11.0
+	platform.bottom_radius = 11.0
+	platform.height = 0.34
+	_add_city_mesh(platform, center + Vector3(0, 0.18, 0), Color("#d9c99d"))
+	var inner := CylinderMesh.new()
+	inner.top_radius = 8.8
+	inner.bottom_radius = 8.8
+	inner.height = 0.12
+	_add_city_mesh(inner, center + Vector3(0, 0.42, 0), [Color("#75b95f"), Color("#7dbd68"), Color("#d6b982"), Color("#8db5bd"), Color("#63a86a")][index % 5])
+	# Decorative low bollards mark the pedestrian-only plaza perimeter.
+	for n in range(16):
+		var a := TAU * float(n) / 16.0
+		var post := CylinderMesh.new()
+		post.top_radius = 0.12
+		post.bottom_radius = 0.18
+		post.height = 0.75
+		_add_city_mesh(post, center + Vector3(cos(a) * 9.8, 0.78, sin(a) * 9.8), Color("#f1d27b"))
+	_add_city_gate(index, center)
+	_add_city_theme(index, center)
+	var sign := Label3D.new()
+	sign.text = CITY_NAMES[index] + "\\nسورة " + SURAH_NAMES[index]
+	sign.font_size = 28
+	sign.outline_size = 7
+	sign.modulate = Color("#fff8df")
+	sign.position = center + Vector3(0, 5.3, -8.2)
+	sign.rotation.y = PI
+	add_child(sign)
+	_add_white_child(center + Vector3(-3.0, 0.0, 1.5), index * 1.7)
+	_add_white_child(center + Vector3(3.0, 0.0, -1.8), index * 1.7 + 2.4)
+
+func _add_city_gate(index: int, center: Vector3) -> void:
+	var gold := Color("#f1c85b")
+	_add_city_box(center + Vector3(-4.2, 2.0, -8.7), Vector3(0.55, 4.0, 0.65), gold)
+	_add_city_box(center + Vector3(4.2, 2.0, -8.7), Vector3(0.55, 4.0, 0.65), gold)
+	_add_city_box(center + Vector3(0, 4.0, -8.7), Vector3(8.8, 0.55, 0.65), gold)
+	var portal := TorusMesh.new()
+	portal.inner_radius = 2.0
+	portal.outer_radius = 2.25
+	var ring := _add_city_mesh(portal, center + Vector3(0, 2.35, -8.2), Color("#52e47b"))
+	ring.rotation.x = PI / 2.0
+
+func _add_city_theme(index: int, c: Vector3) -> void:
+	match index:
+		0: # Amusement park: slide towers and ferris wheel
+			_add_city_box(c + Vector3(-5, 1.5, 1), Vector3(2.0, 3.0, 2.0), Color("#ef765b"))
+			var slide := _add_city_box(c + Vector3(-2.8, 1.1, 2.5), Vector3(1.0, 0.22, 5.2), Color("#39bde0"))
+			slide.rotation.x = -0.28
+			var wheel := TorusMesh.new()
+			wheel.inner_radius = 2.0
+			wheel.outer_radius = 2.25
+			var fw := _add_city_mesh(wheel, c + Vector3(4.8, 3.2, 2.0), Color("#ed72a2"))
+			fw.rotation.x = PI / 2.0
+			_add_city_cylinder(c + Vector3(4.8, 0.4, 2.0), 0.45, 0.8, Color("#f5c34e"))
+		1: # Botanical garden and pond
+			_add_city_box(c + Vector3(0, 0.55, 3), Vector3(7, 0.18, 3.2), Color("#43b8d8"))
+			for p in [Vector3(-5, 0, -3), Vector3(5, 0, -3), Vector3(-5, 0, 5), Vector3(5, 0, 5)]:
+				_add_tree(c + p)
+				_add_city_sphere(c + p + Vector3(1.2, 0.8, 0), 0.38, Color("#f5a3c3"))
+				_add_city_sphere(c + p + Vector3(-1.0, 0.8, 0.4), 0.38, Color("#f6d05a"))
+		2: # Cafe tables and restaurant canopies
+			for p in [Vector3(-4, 0, -2), Vector3(4, 0, -2), Vector3(-4, 0, 4), Vector3(4, 0, 4)]:
+				_add_city_cylinder(c + p + Vector3(0, 1.0, 0), 0.9, 0.18, Color("#f0b34d"))
+				_add_city_cylinder(c + p + Vector3(0, 0.48, 0), 0.12, 0.9, Color("#865d45"))
+				_add_city_box(c + p + Vector3(0, 2.0, 0), Vector3(2.8, 0.18, 2.2), Color("#e87e69"))
+		3: # Colorful toy-car garage and ramp
+			for j in range(3):
+				_add_city_box(c + Vector3(-5 + j * 5.0, 1.0, -1), Vector3(3.5, 1.5, 2.2), [Color("#ed6958"), Color("#42a9d2"), Color("#f0c34d")][j])
+			var ramp := _add_city_box(c + Vector3(0, 0.8, 4), Vector3(8, 0.25, 3), Color("#7a8b99"))
+			ramp.rotation.x = -0.16
+		4: # Soccer pitch and goals
+			_add_city_box(c + Vector3(0, 0.5, 1), Vector3(12, 0.12, 7), Color("#3caa63"))
+			for x in [-5.8, 5.8]:
+				_add_city_box(c + Vector3(x, 1.1, 1), Vector3(0.18, 2.0, 2.5), Color("#ffffff"))
+				_add_city_box(c + Vector3(x, 2.0, 1), Vector3(1.2, 0.18, 2.5), Color("#ffffff"))
+			_add_city_sphere(c + Vector3(0, 0.9, 1), 0.42, Color("#ffffff"))
+		5: # Boxing ring with safe padded posts
+			_add_city_box(c + Vector3(0, 0.7, 1), Vector3(8, 0.5, 6), Color("#4aa8d1"))
+			for x in [-3.8, 3.8]:
+				for z in [-1.8, 3.8]:
+					_add_city_box(c + Vector3(x, 1.8, z), Vector3(0.35, 2.2, 0.35), Color("#f0c95d"))
+			for y in [1.3, 1.9, 2.5]:
+				_add_city_box(c + Vector3(0, y, -1.8), Vector3(7.6, 0.12, 0.12), Color("#ef6f79"))
+				_add_city_box(c + Vector3(0, y, 3.8), Vector3(7.6, 0.12, 0.12), Color("#ef6f79"))
+		6: # Children's library and science center
+			for j in range(5):
+				_add_city_box(c + Vector3(-5 + j * 2.5, 1.8, -2), Vector3(1.8, 3.6, 0.55), [Color("#e76d65"), Color("#e9c34e"), Color("#4da9c9"), Color("#68b875"), Color("#a37ac4")][j])
+			_add_city_sphere(c + Vector3(0, 1.3, 4), 1.25, Color("#4da9d2"))
+			_add_city_cylinder(c + Vector3(0, 0.45, 4), 1.6, 0.25, Color("#e9c15b"))
+		7: # Traditional market stalls and lanterns
+			for j in range(3):
+				_add_city_box(c + Vector3(-5 + j * 5.0, 1.0, 2), Vector3(3.2, 1.8, 2.6), [Color("#d77b53"), Color("#4c9e83"), Color("#d5a74f")][j])
+				_add_city_box(c + Vector3(-5 + j * 5.0, 2.1, 2), Vector3(3.7, 0.22, 3.0), [Color("#e9b84c"), Color("#dc7664"), Color("#66a8c4")][j])
+				_add_city_sphere(c + Vector3(-5 + j * 5.0, 3.0, 0.5), 0.35, Color("#ffe49b"))
+		8: # Bakery ovens and bread baskets
+			_add_city_box(c + Vector3(0, 1.4, -1), Vector3(5.8, 2.6, 2.4), Color("#c98255"))
+			_add_city_box(c + Vector3(0, 1.4, 0.3), Vector3(2.4, 1.6, 0.15), Color("#5c3830"))
+			for j in range(5):
+				_add_city_sphere(c + Vector3(-4 + j * 2.0, 0.72, 4), 0.42, Color("#e7b76a"))
+		9: # Night garden and observatory dome
+			var dome := SphereMesh.new()
+			dome.radius = 2.5
+			dome.height = 3.0
+			var observatory := _add_city_mesh(dome, c + Vector3(0, 1.4, 1), Color("#4b628f"))
+			observatory.scale = Vector3(1.3, 0.9, 1.3)
+			for j in range(12):
+				var a := TAU * float(j) / 12.0
+				_add_city_sphere(c + Vector3(cos(a) * 7.0, 3.2 + float(j % 3) * 0.5, sin(a) * 6.0), 0.18, Color("#fff0a8"))
+			for x in [-5, 5]:
+				_add_city_box(c + Vector3(x, 1.4, 5), Vector3(0.22, 2.8, 0.22), Color("#e4b85c"))
+				_add_city_sphere(c + Vector3(x, 2.9, 5), 0.42, Color("#ffd77c"))
+
+func _add_city_mesh(mesh: PrimitiveMesh, pos: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.78
+	node.material_override = material
+	add_child(node)
+	return node
+
+func _add_city_box(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _add_city_mesh(mesh, pos, color)
+
+func _add_city_cylinder(pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	return _add_city_mesh(mesh, pos, color)
+
+func _add_city_sphere(pos: Vector3, radius: float, color: Color) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	return _add_city_mesh(mesh, pos, color)
+
+func _add_white_child(pos: Vector3, phase: float) -> void:
+	var kid := Node3D.new()
+	kid.position = pos
+	add_child(kid)
+	var robe := CapsuleMesh.new()
+	robe.radius = 0.34
+	robe.height = 1.15
+	_add_city_mesh_child(kid, robe, Vector3(0, 0.95, 0), Color("#fffdf5"))
+	var head := SphereMesh.new()
+	head.radius = 0.31
+	head.height = 0.62
+	_add_city_mesh_child(kid, head, Vector3(0, 1.72, 0), Color("#dca77d"))
+	var hair := SphereMesh.new()
+	hair.radius = 0.32
+	hair.height = 0.25
+	_add_city_mesh_child(kid, hair, Vector3(0, 1.94, -0.02), Color("#49352d"))
+	for side in [-1.0, 1.0]:
+		var arm := CylinderMesh.new()
+		arm.top_radius = 0.11
+		arm.bottom_radius = 0.13
+		arm.height = 0.7
+		var arm_node := _add_city_mesh_child(kid, arm, Vector3(side * 0.43, 1.05, 0), Color("#fffdf5"))
+		arm_node.rotation.z = side * -0.18
+		var leg := CylinderMesh.new()
+		leg.top_radius = 0.12
+		leg.bottom_radius = 0.13
+		leg.height = 0.48
+		_add_city_mesh_child(kid, leg, Vector3(side * 0.17, 0.28, 0), Color("#fffdf5"))
+	child_walkers.append(kid)
+	child_origins.append(pos)
+	child_phases.append(phase)
+
+func _add_city_mesh_child(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _update_city_children(delta: float) -> void:
+	child_walk_clock += delta
+	for i in range(child_walkers.size()):
+		var phase := child_phases[i] + child_walk_clock * 0.65
+		var origin := child_origins[i]
+		# Small looping paths stay inside the fenced pedestrian plaza, never on a roadway.
+		child_walkers[i].position = origin + Vector3(sin(phase) * 2.1, absf(sin(phase * 2.0)) * 0.05, cos(phase) * 1.35)
+		child_walkers[i].rotation.y = atan2(cos(phase), -sin(phase))
 
 func _build_car() -> void:
 	car = CharacterBody3D.new()
@@ -544,8 +773,8 @@ func _build_hud() -> void:
 	left_panel.add_child(complete_button)
 	stage_panel = PanelContainer.new()
 	stage_panel.set_anchors_preset(Control.PRESET_CENTER)
-	stage_panel.custom_minimum_size = Vector2(420, 300)
-	stage_panel.position = Vector2(-210, -150)
+	stage_panel.custom_minimum_size = Vector2(520, 560)
+	stage_panel.position = Vector2(-260, -280)
 	root.add_child(stage_panel)
 	panel_col = VBoxContainer.new()
 	stage_panel.add_child(panel_col)
@@ -559,14 +788,20 @@ func _build_hud() -> void:
 	name_edit.placeholder_text = "اكتب اسم اللاعب"
 	name_edit.text = player_name
 	panel_col.add_child(name_edit)
-	var info := _label("بطاقة السورة: اقرأ بهدوء، ثم أكّد الإكمال. استكشف المدينة بحرية.", 17)
+	var info := _label("بطاقة المدينة: اقرأ السورة ثم ادخل إلى عالمها ثلاثي الأبعاد.", 17)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel_col.add_child(info)
+	surah_text_label = _label("", 19)
+	surah_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	surah_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	surah_text_label.custom_minimum_size = Vector2(470, 170)
+	panel_col.add_child(surah_text_label)
 	closing_label = _label("صَدَقَ اللهُ العَلِيُّ العَظِيمُ", 20)
 	closing_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel_col.add_child(closing_label)
 	start_button = Button.new()
-	start_button.text = "ابدأ المغامرة"
+	start_button.text = "دخول المدينة"
 	start_button.pressed.connect(_start_stage)
 	panel_col.add_child(start_button)
 	retry_button = Button.new()
@@ -575,7 +810,7 @@ func _build_hud() -> void:
 	retry_button.pressed.connect(_start_stage)
 	panel_col.add_child(retry_button)
 	next_button = Button.new()
-	next_button.text = "السورة التالية"
+	next_button.text = "دخول المدينة التالية"
 	next_button.visible = false
 	next_button.pressed.connect(_go_next_stage)
 	panel_col.add_child(next_button)
@@ -621,7 +856,7 @@ func _show_stage_card() -> void:
 	stage_unlocked = false
 	complete_button.visible = false
 	start_button.visible = true
-	start_button.text = "ابدأ المغامرة"
+	start_button.text = "دخول المدينة"
 	retry_button.visible = false
 	next_button.visible = false
 	close_button.visible = false
@@ -681,7 +916,7 @@ func _update_hud() -> void:
 	if speed_label:
 		speed_label.text = "السرعة: %d  | الحد: %d" % [int(absf(speed) * 4.0), int(max_speed * 4.0)]
 	if stage_label:
-		stage_label.text = "السورة: %s  | المنطقة: %s  | %d/10" % [SURAH_NAMES[current_stage], DESTINATIONS[current_stage % DESTINATIONS.size()], current_stage + 1]
+		stage_label.text = "%s  | %s  | %d/10" % [SURAH_NAMES[current_stage], CITY_NAMES[current_stage], current_stage + 1]
 
 func _show_message(value: String) -> void:
 	if message_label:
@@ -714,9 +949,11 @@ func _on_surah_completed() -> void:
 	close_button.visible = false
 	if current_stage < SURAH_NAMES.size() - 1:
 		message_label.text = "أحسنت يا %s!\nلقد أكملت سورة %s" % [player_name, SURAH_NAMES[current_stage]]
+		next_button.text = "✓ صَدَقَ اللهُ العَلِيُّ العَظِيمُ — دخول المدينة التالية"
+		next_button.add_theme_color_override("font_color", Color("#d9ffe0"))
 		next_button.visible = true
 	else:
 		course_finished = true
 		message_label.text = "مبارك يا %s!\nأكملت السور العشر" % player_name
-		start_button.text = "ابدأ من جديد"
+		start_button.text = "✓ صَدَقَ اللهُ العَلِيُّ العَظِيمُ — أعد المغامرة"
 		start_button.visible = true
