@@ -803,6 +803,18 @@ func _build_hud() -> void:
 	start_button = Button.new()
 	start_button.text = "دخول المدينة"
 	start_button.pressed.connect(_start_stage)
+	var green_style := StyleBoxFlat.new()
+	green_style.bg_color = Color("#16a34a")
+	green_style.border_color = Color("#b8ffc7")
+	green_style.set_border_width_all(2)
+	green_style.set_corner_radius_all(16)
+	green_style.shadow_color = Color(0.18, 1.0, 0.38, 0.55)
+	green_style.shadow_size = 10
+	start_button.add_theme_stylebox_override("normal", green_style)
+	start_button.add_theme_stylebox_override("hover", green_style)
+	start_button.add_theme_stylebox_override("pressed", green_style)
+	start_button.add_theme_color_override("font_color", Color("#ffffff"))
+	start_button.add_theme_font_size_override("font_size", 22)
 	panel_col.add_child(start_button)
 	retry_button = Button.new()
 	retry_button.text = "إعادة المحاولة"
@@ -813,6 +825,18 @@ func _build_hud() -> void:
 	next_button.text = "دخول المدينة التالية"
 	next_button.visible = false
 	next_button.pressed.connect(_go_next_stage)
+	var next_green := StyleBoxFlat.new()
+	next_green.bg_color = Color("#15803d")
+	next_green.border_color = Color("#c4ffd0")
+	next_green.set_border_width_all(2)
+	next_green.set_corner_radius_all(16)
+	next_green.shadow_color = Color(0.18, 1.0, 0.38, 0.55)
+	next_green.shadow_size = 9
+	next_button.add_theme_stylebox_override("normal", next_green)
+	next_button.add_theme_stylebox_override("hover", next_green)
+	next_button.add_theme_stylebox_override("pressed", next_green)
+	next_button.add_theme_color_override("font_color", Color("#ffffff"))
+	next_button.add_theme_font_size_override("font_size", 18)
 	panel_col.add_child(next_button)
 	close_button = Button.new()
 	close_button.text = "إغلاق"
@@ -861,7 +885,8 @@ func _show_stage_card() -> void:
 	next_button.visible = false
 	close_button.visible = false
 	stage_panel.visible = true
-	message_label.text = "مرحلة %d من 10\nسورة %s" % [current_stage + 1, SURAH_NAMES[current_stage]]
+	message_label.text = "المدينة %d من 10\n%s\nسورة %s" % [current_stage + 1, CITY_NAMES[current_stage], SURAH_NAMES[current_stage]]
+	surah_text_label.text = SURAH_TEXT[current_stage] + "\n\nصَدَقَ اللهُ العَلِيُّ العَظِيمُ"
 
 func _start_stage() -> void:
 	if course_finished:
