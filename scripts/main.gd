@@ -33,8 +33,20 @@ var name_edit: LineEdit
 var hold_buttons: Dictionary = {}
 var car_wheels: Array[MeshInstance3D] = []
 var engine_audio: AudioStreamPlayer
+var panel_col: VBoxContainer
+var complete_button: Button
+var start_button: Button
+var retry_button: Button
+var next_button: Button
+var close_button: Button
+var sound_button: Button
+var settings_button: Button
+var settings_box: VBoxContainer
+var volume_db := -18.0
+var course_finished := false
 
 func _ready() -> void:
+	_load_player_profile()
 	_configure_controls()
 	_build_environment()
 	_build_car()
@@ -51,11 +63,15 @@ func _process(delta: float) -> void:
 		race_time = maxf(0.0, race_time - delta)
 		timer_label.text = "الوقت: %02d:%02d" % [int(race_time) / 60, int(race_time) % 60]
 		if race_time <= 0.0:
-			_show_message("انتهى وقت الجولة! جرّب مرة ثانية")
+			_on_time_expired()
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
 	if car == null:
+		return
+	if not stage_unlocked:
+		speed = move_toward(speed, 0.0, 20.0 * delta)
+		car.velocity = Vector3.ZERO
 		return
 	var forward := Input.get_action_strength("accelerate")
 	var reverse := Input.get_action_strength("brake")
@@ -69,7 +85,6 @@ func _physics_process(delta: float) -> void:
 	car.move_and_slide()
 	for wheel in car_wheels:
 		wheel.rotate_object_local(Vector3.UP, speed * delta / 0.43)
-	car.global_position.y = 0.65
 	if car.global_position.length() > 230.0:
 		car.global_position = Vector3.ZERO
 		_show_message("رجعنا إلى ساحة المدينة")
@@ -144,6 +159,16 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
 	mat.roughness = 0.88
 	node.material_override = mat
 	add_child(node)
+	if label == "ساحة المدينة" or (size.x >= 5.0 and size.y >= 3.5 and size.z >= 5.0):
+		var static_body := StaticBody3D.new()
+		static_body.name = label + "Collision"
+		static_body.position = pos
+		var collision := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		collision.shape = box_shape
+		static_body.add_child(collision)
+		add_child(static_body)
 	return node
 
 func _add_playground(center: Vector3) -> void:
@@ -263,6 +288,12 @@ func _build_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
 	add_child(car)
+	var car_collision := CollisionShape3D.new()
+	var car_shape := BoxShape3D.new()
+	car_shape.size = Vector3(1.8, 1.25, 3.45)
+	car_collision.shape = car_shape
+	car_collision.position = Vector3(0, 0.72, 0)
+	car.add_child(car_collision)
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(2.0, 0.65, 3.8)
@@ -319,7 +350,7 @@ func _build_car() -> void:
 			wheel.add_child(hub)
 	var flag_pole := _add_car_flag()
 	car.add_child(flag_pole)
-	car.position = Vector3(0, 0.65, 0)
+	car.position = Vector3(0, 0.0, 0)
 
 func _add_car_detail(_origin: Vector3) -> void:
 	_add_car_box(Vector3(0, 0.62, -1.94), Vector3(1.55, 0.22, 0.12), Color("#33383d"))
@@ -395,9 +426,10 @@ func _build_engine_audio() -> void:
 	stream.loop_end = sample_rate
 	engine_audio = AudioStreamPlayer.new()
 	engine_audio.stream = stream
-	engine_audio.volume_db = -18.0
+	engine_audio.volume_db = volume_db
 	add_child(engine_audio)
 	engine_audio.play()
+	engine_audio.stream_paused = not sound_on
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -462,12 +494,18 @@ func _build_hud() -> void:
 	left_panel.add_child(stage_label)
 	speed_label = _label("السرعة: 0", 17)
 	left_panel.add_child(speed_label)
-	var horn := Button.new()
-	horn.text = "الصوت: تشغيل"
-	horn.pressed.connect(_toggle_sound)
-	left_panel.add_child(horn)
+	settings_button = Button.new()
+	settings_button.text = "⚙ الإعدادات"
+	settings_button.pressed.connect(_toggle_settings)
+	left_panel.add_child(settings_button)
+	settings_box = VBoxContainer.new()
+	settings_box.visible = false
+	left_panel.add_child(settings_box)
+	sound_button = Button.new()
+	sound_button.pressed.connect(_toggle_sound)
+	settings_box.add_child(sound_button)
 	var speed_controls := HBoxContainer.new()
-	left_panel.add_child(speed_controls)
+	settings_box.add_child(speed_controls)
 	var slower := Button.new()
 	slower.text = "سرعة -"
 	slower.pressed.connect(_change_max_speed.bind(-3.0))
@@ -476,12 +514,27 @@ func _build_hud() -> void:
 	faster.text = "سرعة +"
 	faster.pressed.connect(_change_max_speed.bind(3.0))
 	speed_controls.add_child(faster)
+	var volume_controls := HBoxContainer.new()
+	settings_box.add_child(volume_controls)
+	var quieter := Button.new()
+	quieter.text = "الصوت -"
+	quieter.pressed.connect(_change_volume.bind(-3.0))
+	volume_controls.add_child(quieter)
+	var louder := Button.new()
+	louder.text = "الصوت +"
+	louder.pressed.connect(_change_volume.bind(3.0))
+	volume_controls.add_child(louder)
+	complete_button = Button.new()
+	complete_button.text = "أكملت قراءة السورة ✓"
+	complete_button.visible = false
+	complete_button.pressed.connect(_on_surah_completed)
+	left_panel.add_child(complete_button)
 	stage_panel = PanelContainer.new()
 	stage_panel.set_anchors_preset(Control.PRESET_CENTER)
 	stage_panel.custom_minimum_size = Vector2(420, 300)
 	stage_panel.position = Vector2(-210, -150)
 	root.add_child(stage_panel)
-	var panel_col := VBoxContainer.new()
+	panel_col = VBoxContainer.new()
 	stage_panel.add_child(panel_col)
 	message_label = _label("مرحباً بك في أبطال القرآن", 24)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -499,18 +552,24 @@ func _build_hud() -> void:
 	closing_label = _label("صَدَقَ اللهُ العَلِيُّ العَظِيمُ", 20)
 	closing_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel_col.add_child(closing_label)
-	var complete := Button.new()
-	complete.text = "أكملت قراءة السورة"
-	complete.pressed.connect(_on_surah_completed)
-	panel_col.add_child(complete)
-	var start := Button.new()
-	start.text = "ابدأ المغامرة"
-	start.pressed.connect(_start_stage)
-	panel_col.add_child(start)
-	var close := Button.new()
-	close.text = "إغلاق"
-	close.pressed.connect(func(): stage_panel.visible = false)
-	panel_col.add_child(close)
+	start_button = Button.new()
+	start_button.text = "ابدأ المغامرة"
+	start_button.pressed.connect(_start_stage)
+	panel_col.add_child(start_button)
+	retry_button = Button.new()
+	retry_button.text = "إعادة المحاولة"
+	retry_button.visible = false
+	retry_button.pressed.connect(_start_stage)
+	panel_col.add_child(retry_button)
+	next_button = Button.new()
+	next_button.text = "السورة التالية"
+	next_button.visible = false
+	next_button.pressed.connect(_go_next_stage)
+	panel_col.add_child(next_button)
+	close_button = Button.new()
+	close_button.text = "إغلاق"
+	close_button.pressed.connect(func(): stage_panel.visible = false)
+	panel_col.add_child(close_button)
 
 func _label(value: String, font_size: int) -> Label:
 	var l := Label.new()
@@ -523,24 +582,85 @@ func _label(value: String, font_size: int) -> Label:
 	return l
 
 func _hold_action(action: String, pressed: bool) -> void:
-	if pressed:
+	if pressed and stage_unlocked:
 		Input.action_press(action)
 	else:
 		Input.action_release(action)
 
+func _load_player_profile() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://player.cfg") != OK:
+		return
+	player_name = str(config.get_value("player", "name", player_name))
+	max_speed = clampf(float(config.get_value("player", "max_speed", max_speed)), 12.0, 32.0)
+	volume_db = clampf(float(config.get_value("player", "volume_db", volume_db)), -30.0, -6.0)
+	sound_on = bool(config.get_value("player", "sound_on", sound_on))
+
+func _save_player_profile() -> void:
+	var config := ConfigFile.new()
+	config.set_value("player", "name", player_name)
+	config.set_value("player", "max_speed", max_speed)
+	config.set_value("player", "volume_db", volume_db)
+	config.set_value("player", "sound_on", sound_on)
+	config.save("user://player.cfg")
+
 func _show_stage_card() -> void:
+	stage_unlocked = false
+	complete_button.visible = false
+	start_button.visible = true
+	start_button.text = "ابدأ المغامرة"
+	retry_button.visible = false
+	next_button.visible = false
+	close_button.visible = true
 	stage_panel.visible = true
 	message_label.text = "مرحلة %d من 10\nسورة %s" % [current_stage + 1, SURAH_NAMES[current_stage]]
-	stage_unlocked = false
 
 func _start_stage() -> void:
+	if course_finished:
+		current_stage = 0
+		course_finished = false
 	player_name = name_edit.text.strip_edges()
 	if player_name.is_empty():
 		player_name = "بطل القرآن"
+	name_edit.text = player_name
+	_save_player_profile()
 	stage_panel.visible = false
+	start_button.visible = false
+	retry_button.visible = false
+	next_button.visible = false
 	stage_unlocked = true
+	complete_button.visible = true
 	race_time = RACE_SECONDS
-	_show_message("يلا يا %s! استكشف المدينة بحرية" % player_name)
+	speed = 0.0
+	timer_label.text = "الوقت: 03:00"
+	_update_hud()
+
+func _on_time_expired() -> void:
+	stage_unlocked = false
+	speed = 0.0
+	complete_button.visible = false
+	start_button.visible = false
+	next_button.visible = false
+	retry_button.visible = true
+	message_label.text = "انتهى وقت الجولة. حاول مرة ثانية!"
+	stage_panel.visible = true
+	timer_label.text = "الوقت: 00:00"
+
+func _go_next_stage() -> void:
+	if current_stage < SURAH_NAMES.size() - 1:
+		current_stage += 1
+	_show_stage_card()
+
+func _toggle_settings() -> void:
+	settings_box.visible = not settings_box.visible
+
+func _change_volume(amount: float) -> void:
+	volume_db = clampf(volume_db + amount, -30.0, -6.0)
+	if engine_audio:
+		engine_audio.volume_db = volume_db
+	_update_hud()
+	_save_player_profile()
+
 
 func _update_hud() -> void:
 	if speed_label:
@@ -557,24 +677,30 @@ func _toggle_sound() -> void:
 	sound_on = not sound_on
 	if engine_audio:
 		engine_audio.stream_paused = not sound_on
-	_show_message("الصوت: " + ("مفعّل" if sound_on else "متوقف"))
+	if sound_button:
+		sound_button.text = "الصوت: تشغيل" if sound_on else "الصوت: إيقاف"
+	_save_player_profile()
 
 func _change_max_speed(amount: float) -> void:
 	max_speed = clampf(max_speed + amount, 12.0, 32.0)
-	_show_message("السرعة القصوى: %d" % int(max_speed * 4.0))
+	_update_hud()
+	_save_player_profile()
 
 func _on_surah_completed() -> void:
+	if not stage_unlocked:
+		return
 	stage_unlocked = false
+	speed = 0.0
+	complete_button.visible = false
 	stage_panel.visible = true
-	message_label.text = "أحسنت يا %s!\nلقد أكملت سورة %s" % [player_name, SURAH_NAMES[current_stage]]
+	retry_button.visible = false
+	start_button.visible = false
+	close_button.visible = false
 	if current_stage < SURAH_NAMES.size() - 1:
-		current_stage += 1
-		var next := Button.new()
-		next.text = "السورة التالية"
-		next.pressed.connect(func():
-			next.queue_free()
-			_show_stage_card()
-		)
-		stage_panel.add_child(next)
+		message_label.text = "أحسنت يا %s!\nلقد أكملت سورة %s" % [player_name, SURAH_NAMES[current_stage]]
+		next_button.visible = true
 	else:
-		message_label.text = "مبارك! أكملت السور العشر"
+		course_finished = true
+		message_label.text = "مبارك يا %s!\nأكملت السور العشر" % player_name
+		start_button.text = "ابدأ من جديد"
+		start_button.visible = true
