@@ -145,6 +145,7 @@ func _build_environment() -> void:
 	_add_playground(Vector3(55, 0.2, -35))
 	_add_street_lamps()
 	_build_destination_network()
+	_build_city_road_network()
 	_add_city_landmarks()
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -212,6 +213,17 @@ func _build_destination_network() -> void:
 		var z := -118.0 + float(i) * (236.0 / float(DESTINATIONS.size() - 1))
 		var side := 1.0 if i % 2 == 0 else -1.0
 		_add_road_sign(DESTINATIONS[i], Vector3(side * 13.5, 0.0, z))
+
+func _build_city_road_network() -> void:
+	# A connected grid of side streets makes the city explorable beyond the main avenue.
+	for x in [-72.0, 72.0]:
+		_add_box("شارع طولي فرعي", Vector3(x, 0.03, -18), Vector3(10, 0.12, 260), Color("#30363d"))
+		for z in range(-128, 128, 14):
+			_add_box("خط الطريق الفرعي", Vector3(x, 0.10, z), Vector3(0.22, 0.025, 5), Color("#e8d7a1"))
+	for z in [-100.0, -55.0, -10.0, 35.0, 80.0, 115.0]:
+		_add_box("شارع عرضي", Vector3(0, 0.03, z), Vector3(150, 0.12, 10), Color("#30363d"))
+		for x in range(-68, 69, 16):
+			_add_box("خط شارع عرضي", Vector3(float(x), 0.10, z), Vector3(5.5, 0.025, 0.22), Color("#e8d7a1"))
 
 func _add_road_sign(title: String, pos: Vector3) -> void:
 	for x_offset in [-2.7, 2.7]:
@@ -502,6 +514,7 @@ func _build_hud() -> void:
 	settings_box.visible = false
 	left_panel.add_child(settings_box)
 	sound_button = Button.new()
+	sound_button.text = "الصوت: تشغيل" if sound_on else "الصوت: إيقاف"
 	sound_button.pressed.connect(_toggle_sound)
 	settings_box.add_child(sound_button)
 	var speed_controls := HBoxContainer.new()
@@ -611,7 +624,7 @@ func _show_stage_card() -> void:
 	start_button.text = "ابدأ المغامرة"
 	retry_button.visible = false
 	next_button.visible = false
-	close_button.visible = true
+	close_button.visible = false
 	stage_panel.visible = true
 	message_label.text = "مرحلة %d من 10\nسورة %s" % [current_stage + 1, SURAH_NAMES[current_stage]]
 
@@ -625,6 +638,7 @@ func _start_stage() -> void:
 	name_edit.text = player_name
 	_save_player_profile()
 	stage_panel.visible = false
+	close_button.visible = false
 	start_button.visible = false
 	retry_button.visible = false
 	next_button.visible = false
@@ -641,6 +655,7 @@ func _on_time_expired() -> void:
 	complete_button.visible = false
 	start_button.visible = false
 	next_button.visible = false
+	close_button.visible = false
 	retry_button.visible = true
 	message_label.text = "انتهى وقت الجولة. حاول مرة ثانية!"
 	stage_panel.visible = true
@@ -671,6 +686,7 @@ func _update_hud() -> void:
 func _show_message(value: String) -> void:
 	if message_label:
 		message_label.text = value
+		close_button.visible = true
 		stage_panel.visible = true
 
 func _toggle_sound() -> void:
