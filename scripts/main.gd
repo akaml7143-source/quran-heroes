@@ -134,11 +134,19 @@ func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	env.sky.sky_material = ProceduralSkyMaterial.new()
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.72, 0.79, 0.88)
-	env.ambient_light_energy = 0.8
+	var sky := Sky.new()
+	var sky_material := PanoramaSkyMaterial.new()
+	if ResourceLoader.exists("res://assets/materials/daylight_2k.hdr"):
+		sky_material.panorama = load("res://assets/materials/daylight_2k.hdr") as Texture2D
+	else:
+		var fallback_sky := ProceduralSkyMaterial.new()
+		sky.sky_material = fallback_sky
+	if sky_material.panorama != null:
+		sky.sky_material = sky_material
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.72
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
@@ -191,6 +199,8 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshI
 		_apply_surface_texture(node, "res://assets/materials/grass_color.jpg", Vector3(90, 90, 1))
 	elif label == "الشارع الرئيسي" or label.contains("شارع طولي") or label.contains("شارع عرضي") or label == "طريق جانبي":
 		_apply_surface_texture(node, "res://assets/materials/asphalt_color.jpg", Vector3(36, 36, 1))
+	elif label.contains("رصيف") or label == "ممشى الساحة":
+		_apply_surface_texture(node, "res://assets/materials/concrete_color.jpg", Vector3(18, 18, 1))
 	add_child(node)
 	if label == "ساحة المدينة" or (size.x >= 5.0 and size.y >= 3.5 and size.z >= 5.0):
 		var static_body := StaticBody3D.new()
@@ -324,17 +334,19 @@ func _add_city_landmarks() -> void:
 		_add_box("ممر عبور المشاة", Vector3(0, 0.14, 38 + float(z)), Vector3(19, 0.035, 0.8), Color("#f6f2e6"))
 
 func _add_tree(pos: Vector3) -> void:
-	var trunk := _add_box("جذع شجرة", pos + Vector3(0, 1.2, 0), Vector3(0.55, 2.4, 0.55), Color("#80552f"))
-	var crown := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.7
-	sphere.height = 3.4
-	crown.mesh = sphere
-	crown.position = pos + Vector3(0, 3.2, 0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#277447")
-	crown.material_override = mat
-	add_child(crown)
+	_add_city_cylinder(pos + Vector3(0, 1.25, 0), 0.28, 2.5, Color("#795437"))
+	for cluster in [
+		Vector3(0, 3.05, 0), Vector3(-0.78, 2.75, 0.15),
+		Vector3(0.72, 2.82, -0.12), Vector3(0.10, 3.62, 0.08)
+	]:
+		var canopy := SphereMesh.new()
+		canopy.radius = 1.15 if cluster.y < 3.2 else 0.92
+		canopy.height = canopy.radius * 1.9
+		canopy.radial_segments = 32
+		canopy.rings = 20
+		var leaf_color := Color("#347b48") if cluster.x < 0.2 else Color("#3e894d")
+		var leaf := _add_city_mesh(canopy, pos + cluster, leaf_color)
+		leaf.scale = Vector3(1.18, 1.0, 0.98)
 
 func _add_gate(pos: Vector3) -> void:
 	_add_box("بوابة السورة", pos + Vector3(-5, 3, 0), Vector3(1, 6, 1), Color("#e4bd55"))
@@ -356,7 +368,8 @@ func _build_city_plaza(index: int, center: Vector3) -> void:
 	platform.top_radius = 11.0
 	platform.bottom_radius = 11.0
 	platform.height = 0.34
-	_add_city_mesh(platform, center + Vector3(0, 0.18, 0), Color("#d9c99d"))
+	var paved_platform := _add_city_mesh(platform, center + Vector3(0, 0.18, 0), Color("#d9c99d"))
+	_apply_surface_texture(paved_platform, "res://assets/materials/concrete_color.jpg", Vector3(6, 6, 1))
 	var inner := CylinderMesh.new()
 	inner.top_radius = 8.8
 	inner.bottom_radius = 8.8
@@ -371,6 +384,7 @@ func _build_city_plaza(index: int, center: Vector3) -> void:
 		post.bottom_radius = 0.18
 		post.height = 0.75
 		_add_city_mesh(post, center + Vector3(cos(a) * 9.8, 0.78, sin(a) * 9.8), Color("#f1d27b"))
+	_add_city_furniture(center)
 	_add_city_gate(index, center)
 	_add_city_theme(index, center)
 	var sign := Label3D.new()
@@ -383,6 +397,25 @@ func _build_city_plaza(index: int, center: Vector3) -> void:
 	add_child(sign)
 	_add_white_child(center + Vector3(-3.0, 0.0, 1.5), index * 1.7)
 	_add_white_child(center + Vector3(3.0, 0.0, -1.8), index * 1.7 + 2.4)
+
+func _add_city_furniture(center: Vector3) -> void:
+	# Seating, planters and lights are located around the edge; the centre remains a clear child walking loop.
+	for side in [-1.0, 1.0]:
+		var bench_center := center + Vector3(side * 6.1, 0.0, 5.3)
+		_add_city_box(bench_center + Vector3(0, 0.48, 0), Vector3(2.2, 0.13, 0.72), Color("#93633f"))
+		_add_city_box(bench_center + Vector3(0, 0.88, 0.30), Vector3(2.2, 0.68, 0.12), Color("#a4774e"))
+		for x_offset in [-0.82, 0.82]:
+			_add_city_box(bench_center + Vector3(x_offset, 0.22, -0.18), Vector3(0.13, 0.48, 0.13), Color("#515d61"))
+		var planter_center := center + Vector3(side * 7.0, 0.0, -4.8)
+		_add_city_cylinder(planter_center + Vector3(0, 0.34, 0), 0.82, 0.62, Color("#b9a78c"))
+		for plant_index in range(7):
+			var a := TAU * float(plant_index) / 7.0
+			_add_city_sphere(planter_center + Vector3(cos(a) * 0.48, 0.9, sin(a) * 0.48), 0.27, [Color("#347e47"), Color("#438d4b"), Color("#528f4d")][plant_index % 3])
+	for side in [-1.0, 1.0]:
+		for row in [-1.0, 1.0]:
+			var lamp_pos := center + Vector3(side * 8.4, 0.0, row * 5.7)
+			_add_city_cylinder(lamp_pos + Vector3(0, 1.65, 0), 0.075, 3.3, Color("#48545b"))
+			_add_city_sphere(lamp_pos + Vector3(0, 3.38, 0), 0.22, Color("#fff0bd"))
 
 func _add_city_gate(index: int, center: Vector3) -> void:
 	var gold := Color("#f1c85b")
@@ -530,6 +563,16 @@ func _add_white_child(pos: Vector3, phase: float) -> void:
 	upper_body.radius = 0.285
 	upper_body.height = 0.72
 	_add_rig_part(body, upper_body, Vector3(0, 1.18, 0), robe_material)
+	var fold_material := StandardMaterial3D.new()
+	fold_material.albedo_color = Color("#eae8df")
+	fold_material.roughness = 0.82
+	for fold_index in range(8):
+		var fold_angle := TAU * float(fold_index) / 8.0
+		var fold_mesh := CapsuleMesh.new()
+		fold_mesh.radius = 0.012
+		fold_mesh.height = 0.72
+		var fold := _add_rig_part(body, fold_mesh, Vector3(cos(fold_angle) * 0.34, 0.68, sin(fold_angle) * 0.34), fold_material)
+		fold.rotation.y = fold_angle
 
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color("#d9a27d")
@@ -652,15 +695,17 @@ func _add_rig_part(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, material: 
 func _update_city_children(delta: float) -> void:
 	child_walk_clock += delta
 	for i in range(child_walkers.size()):
-		var phase := child_phases[i] + child_walk_clock * 1.55
+		var phase := child_phases[i] + child_walk_clock * 0.48
+		var gait_phase := child_phases[i] + child_walk_clock * 3.25
 		var origin := child_origins[i]
-		child_walkers[i].position = origin + Vector3(sin(phase) * 2.0, 0.0, cos(phase) * 1.25)
+		# The orbit remains a compact, pedestrian-only loop; gait is animated independently for a natural pace.
+		child_walkers[i].position = origin + Vector3(sin(phase) * 1.75, 0.0, cos(phase) * 1.10)
 		child_walkers[i].rotation.y = atan2(cos(phase), -sin(phase))
 		var rig: Dictionary = child_rigs[i]
-		var swing := sin(phase * 2.0)
+		var swing := sin(gait_phase)
 		var body: Node3D = rig["body"]
-		body.position.y = 0.025 + absf(sin(phase * 4.0)) * 0.035
-		body.rotation.z = sin(phase) * 0.025
+		body.position.y = 0.025 + absf(sin(gait_phase * 2.0)) * 0.035
+		body.rotation.z = sin(gait_phase) * 0.018
 		var arms: Array = rig["arms"]
 		var legs: Array = rig["legs"]
 		arms[0].rotation.x = swing * 0.48
