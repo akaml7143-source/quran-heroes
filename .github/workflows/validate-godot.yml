@@ -1,0 +1,20 @@
+name: Validate Quran Heroes
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-mono: false
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Startup smoke test
+        run: timeout 20s godot --headless --path . --quit-after 5
