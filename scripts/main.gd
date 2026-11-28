@@ -111,7 +111,7 @@ func _build_world() -> void:
 
 func _build_car() -> void:
 	car = CharacterBody3D.new()
-	car.position = Vector3(0, 0.65, 18)
+	car.position = Vector3(0, -0.2, 18)
 	add_child(car)
 	_box(car, Vector3(2.05, 0.62, 4.1), Vector3(0, 0.55, 0), Color(0.88, 0.9, 0.94))
 	_box(car, Vector3(1.55, 0.72, 1.85), Vector3(0, 1.15, -0.25), Color(0.13, 0.22, 0.3))
