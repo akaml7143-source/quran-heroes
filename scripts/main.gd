@@ -754,8 +754,20 @@ func _make_kart_model(parent: Node3D, paint_color: Color, driver_color: Color, h
 	lamp.emission_enabled = true
 	lamp.emission = Color("#ffe7a0")
 	lamp.emission_energy_multiplier = 0.65
+	var jersey := StandardMaterial3D.new()
+	jersey.albedo_color = driver_color
+	jersey.roughness = 0.78
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("#e9b58e")
+	skin.roughness = 0.8
+	var helmet := StandardMaterial3D.new()
+	helmet.albedo_color = helmet_color
+	helmet.roughness = 0.28
+	helmet.metallic = 0.08
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#2b2730")
 
-	# Low, rounded chassis and a bulbous racing nose give each kart a toy-like silhouette.
+	# Rounded lower chassis, plump nose, wheel arches and a raised rear wing.
 	var chassis := BoxMesh.new()
 	chassis.size = Vector3(1.62, 0.34, 3.12)
 	_kart_piece(parent, chassis, Vector3(0, 0.48, 0.08), Vector3.ONE, trim)
@@ -769,8 +781,186 @@ func _make_kart_model(parent: Node3D, paint_color: Color, driver_color: Color, h
 	nose.radius = 1.0
 	nose.height = 1.1
 	_kart_piece(parent, nose, Vector3(0, 0.72, -1.16), Vector3(0.86, 0.32, 0.70), paint)
-	var hood_stripe := StandardMaterial3D.new()
-	hood_stripe.albedo_color = Color("#fff4d8")
+	for x in [-0.92, 0.92]:
+		for z in [-1.05, 1.08]:
+			var fender := SphereMesh.new()
+			fender.radius = 0.55
+			fender.height = 0.65
+			_kart_piece(parent, fender, Vector3(x, 0.60, z), Vector3(0.46, 0.62, 1.0), paint)
+
+	var stripe_mat := StandardMaterial3D.new()
+	stripe_mat.albedo_color = Color("#fff3d4")
+	for x in [-0.22, 0.22]:
+		var stripe := BoxMesh.new()
+		stripe.size = Vector3(0.11, 0.025, 0.72)
+		_kart_piece(parent, stripe, Vector3(x, 0.985, -1.0), Vector3.ONE, stripe_mat)
+	var front_bumper := BoxMesh.new()
+	front_bumper.size = Vector3(1.78, 0.18, 0.22)
+	_kart_piece(parent, front_bumper, Vector3(0, 0.48, -1.79), Vector3.ONE, chrome)
+	var rear_bumper := BoxMesh.new()
+	rear_bumper.size = Vector3(1.78, 0.16, 0.22)
+	_kart_piece(parent, rear_bumper, Vector3(0, 0.48, 1.72), Vector3.ONE, chrome)
+	for x in [-0.66, 0.66]:
+		var headlight := SphereMesh.new()
+		headlight.radius = 0.16
+		headlight.height = 0.20
+		_kart_piece(parent, headlight, Vector3(x, 0.76, -1.57), Vector3(1.0, 0.72, 0.45), lamp)
+		var tail := SphereMesh.new()
+		tail.radius = 0.12
+		tail.height = 0.16
+		var red_lamp := StandardMaterial3D.new()
+		red_lamp.albedo_color = Color("#ff4658")
+		red_lamp.emission_enabled = true
+		red_lamp.emission = Color("#ff293f")
+		red_lamp.emission_energy_multiplier = 0.8
+		_kart_piece(parent, tail, Vector3(x, 0.72, 1.63), Vector3(1.0, 0.75, 0.4), red_lamp)
+
+	for x in [-1.0, 1.0]:
+		for z in [-1.1, 1.12]:
+			var tire_mesh := CylinderMesh.new()
+			tire_mesh.top_radius = 0.43
+			tire_mesh.bottom_radius = 0.43
+			tire_mesh.height = 0.30
+			var tire := _kart_piece(parent, tire_mesh, Vector3(x, 0.43, z), Vector3.ONE, rubber)
+			tire.rotation.z = PI / 2.0
+			wheels.append(tire)
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.22
+			hub_mesh.bottom_radius = 0.22
+			hub_mesh.height = 0.315
+			var hub := _kart_piece(parent, hub_mesh, Vector3(x * 1.015, 0.43, z), Vector3.ONE, chrome)
+			hub.rotation.z = PI / 2.0
+			var hub_cap := SphereMesh.new()
+			hub_cap.radius = 0.12
+			hub_cap.height = 0.12
+			_kart_piece(parent, hub_cap, Vector3(x * 1.03, 0.43, z), Vector3(0.55, 1.0, 1.0), trim)
+
+	# Small cartoon racer seated visibly above the cockpit rim.
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.30
+	torso.height = 0.78
+	_kart_piece(parent, torso, Vector3(0, 1.12, 0.24), Vector3(0.88, 0.9, 0.78), jersey)
+	var neck := SphereMesh.new()
+	neck.radius = 0.13
+	neck.height = 0.18
+	_kart_piece(parent, neck, Vector3(0, 1.47, 0.18), Vector3.ONE, skin)
+	var head := SphereMesh.new()
+	head.radius = 0.34
+	head.height = 0.65
+	head.radial_segments = 32
+	head.rings = 20
+	_kart_piece(parent, head, Vector3(0, 1.76, 0.16), Vector3(1.0, 1.03, 0.92), skin)
+	var helmet_shell := SphereMesh.new()
+	helmet_shell.radius = 0.37
+	helmet_shell.height = 0.34
+	_kart_piece(parent, helmet_shell, Vector3(0, 2.02, 0.18), Vector3(1.08, 0.72, 1.0), helmet)
+	var eye_white := StandardMaterial3D.new()
+	eye_white.albedo_color = Color("#fffefa")
+	for x in [-0.115, 0.115]:
+		var eye := SphereMesh.new()
+		eye.radius = 0.064
+		eye.height = 0.078
+		_kart_piece(parent, eye, Vector3(x, 1.80, -0.145), Vector3.ONE, eye_white)
+		var pupil := SphereMesh.new()
+		pupil.radius = 0.028
+		pupil.height = 0.045
+		_kart_piece(parent, pupil, Vector3(x, 1.795, -0.195), Vector3.ONE, dark)
+	var smile_mesh := SphereMesh.new()
+	smile_mesh.radius = 0.055
+	smile_mesh.height = 0.025
+	_kart_piece(parent, smile_mesh, Vector3(0, 1.66, -0.17), Vector3(1.2, 0.35, 0.25), dark)
+
+	for side in [-1.0, 1.0]:
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.105
+		arm.height = 0.62
+		var arm_node := _kart_piece(parent, arm, Vector3(side * 0.34, 1.26, -0.20), Vector3.ONE, jersey)
+		arm_node.rotation.x = 1.12
+		arm_node.rotation.z = side * -0.28
+		var hand := SphereMesh.new()
+		hand.radius = 0.095
+		hand.height = 0.17
+		_kart_piece(parent, hand, Vector3(side * 0.31, 1.22, -0.52), Vector3.ONE, skin)
+	var windshield_mesh := BoxMesh.new()
+	windshield_mesh.size = Vector3(1.42, 0.42, 0.10)
+	var windshield := _kart_piece(parent, windshield_mesh, Vector3(0, 1.36, -0.58), Vector3.ONE, glass)
+	windshield.rotation.x = -0.12
+	var steering := TorusMesh.new()
+	steering.inner_radius = 0.16
+	steering.outer_radius = 0.205
+	var steering_node := _kart_piece(parent, steering, Vector3(0, 1.28, -0.60), Vector3.ONE, trim)
+	steering_node.rotation.x = PI / 2.0
+
+	for x in [-0.48, 0.48]:
+		var support := BoxMesh.new()
+		support.size = Vector3(0.10, 0.46, 0.12)
+		_kart_piece(parent, support, Vector3(x, 1.03, 1.34), Vector3.ONE, chrome)
+	var wing := BoxMesh.new()
+	wing.size = Vector3(1.62, 0.16, 0.42)
+	_kart_piece(parent, wing, Vector3(0, 1.27, 1.36), Vector3.ONE, helmet)
+	return wheels
+
+func _build_race_showcase() -> void:
+	var curb_colors := [Color("#f7f5eb"), Color("#ed6559")]
+	for z in range(-112, 104, 8):
+		var band := int(absi(z / 8)) % 2
+		for side in [-1.0, 1.0]:
+			_add_box("حافة حلبة ملونة", Vector3(side * 9.55, 0.20, float(z)), Vector3(0.62, 0.30, 7.2), curb_colors[band])
+			_add_box("حاجز حماية كرتوني", Vector3(side * 10.15, 0.72, float(z)), Vector3(0.42, 1.25, 7.2), [Color("#23a8d8"), Color("#f2b848"), Color("#ef7868")][(band + int(absf(float(z) / 16.0))) % 3])
+	for z in [-26.0, -54.0, -82.0]:
+		for lane in [-1.0, 1.0]:
+			var pad_mesh := BoxMesh.new()
+			pad_mesh.size = Vector3(3.6, 0.045, 5.0)
+			var pad := MeshInstance3D.new()
+			pad.mesh = pad_mesh
+			pad.position = Vector3(lane * 3.0, 0.13, z)
+			var pad_mat := StandardMaterial3D.new()
+			pad_mat.albedo_color = Color("#42e2ee")
+			pad_mat.emission_enabled = true
+			pad_mat.emission = Color("#27d9f2")
+			pad_mat.emission_energy_multiplier = 1.35
+			pad_mat.roughness = 0.3
+			pad.material_override = pad_mat
+			add_child(pad)
+	for z in [-96.0, 72.0]:
+		for side in [-1.0, 1.0]:
+			_add_box("عمود بوابة السباق", Vector3(side * 8.9, 3.5, z), Vector3(0.72, 7.0, 0.85), Color("#22b9dc"))
+			_add_city_sphere(Vector3(side * 8.9, 7.25, z), 0.62, Color("#fff0a6"))
+		_add_box("عارضة بوابة السباق", Vector3(0, 7.1, z), Vector3(18.5, 0.72, 0.9), Color("#f1b84b"))
+		var banner := Label3D.new()
+		banner.text = "أَبْطَالُ الْقُرْآن"
+		banner.font_size = 48
+		banner.outline_size = 10
+		banner.modulate = Color("#fff9df")
+		banner.position = Vector3(0, 7.4, z - 0.52)
+		add_child(banner)
+	var loop_ring := TorusMesh.new()
+	loop_ring.inner_radius = 5.5
+	loop_ring.outer_radius = 5.9
+	var ring := _add_city_mesh(loop_ring, Vector3(0, 4.2, -58), Color("#8ff4d1"))
+	ring.rotation.x = PI / 2.0
+	var ramp := _add_city_box(Vector3(0, 0.27, -108), Vector3(12.0, 0.42, 7.5), Color("#f2a94f"))
+	ramp.rotation.x = -0.13
+	var ramp_edge := _add_city_box(Vector3(0, 0.49, -108), Vector3(9.0, 0.08, 0.24), Color("#fff1bf"))
+	ramp_edge.rotation.x = -0.13
+	for side in [-1.0, 1.0]:
+		for j in range(5):
+			var z := -88.0 + float(j) * 38.0
+			_add_city_cylinder(Vector3(side * 13.2, 1.5, z), 0.28, 3.0, Color("#f7d36d"))
+			_add_city_sphere(Vector3(side * 13.2, 3.25, z), 0.72, [Color("#43c6cf"), Color("#f28a75"), Color("#a88be8")][j % 3])
+
+func _build_car() -> void:
+	car = CharacterBody3D.new()
+	car.name = "PlayerCar"
+	add_child(car)
+	var car_collision := CollisionShape3D.new()
+	var car_shape := BoxShape3D.new()
+	car_shape.size = Vector3(2.0, 1.35, 3.5)
+	car_collision.shape = car_shape
+	car_collision.position = Vector3(0, 0.72, 0)
+	car.add_child(car_collision)
+	car_wheels = _make_kart_model(car, Color("#16b8e7"), Color("#f1c59b"), Color("#ffe05c"))
+	car.position = Vector3(0, 0.0, 0.0)
 
 func _build_car() -> void:
 	car = CharacterBody3D.new()
@@ -842,22 +1032,6 @@ func _add_car_flag() -> Node3D:
 	return flag_root
 
 func _build_rival_cars() -> void:
-	# Bright, individually coloured karts with little drivers make the race readable at a glance.
-	var paint_colors := [Color("#ff765d"), Color("#f6c84e"), Color("#9b79ee")]
-	var driver_colors := [Color("#e3a77f"), Color("#9b6748"), Color("#f0c39e")]
-	var helmets := [Color("#fff0c2"), Color("#f8f4e8"), Color("#75e1d0")]
-	for i in range(3):
-		var rival := Node3D.new()
-		rival.name = "RivalKart_%d" % (i + 1)
-		add_child(rival)
-		var wheels := _make_kart_model(rival, paint_colors[i], driver_colors[i], helmets[i])
-		rival.set_meta("wheels", wheels)
-		rival.set_meta("lane", float(i - 1) * 4.0)
-		rival.set_meta("phase", float(i) * 0.34)
-		rival_cars.append(rival)
-
-func _build_rival_cars() -> void:
-	# Bright, individually coloured karts with little drivers make the race readable at a glance.
 	var paint_colors := [Color("#ff765d"), Color("#f6c84e"), Color("#9b79ee")]
 	var driver_colors := [Color("#e3a77f"), Color("#9b6748"), Color("#f0c39e")]
 	var helmets := [Color("#fff0c2"), Color("#f8f4e8"), Color("#75e1d0")]
@@ -884,7 +1058,7 @@ func _update_rival_cars(delta: float) -> void:
 		rival.rotation.y = sin(phase * 0.8) * 0.035
 		var wheels: Array = rival.get_meta("wheels", [])
 		for wheel in wheels:
-			(wheel as MeshInstance3D).rotate_object_local(Vector3.UP, delta * (5.0 + float(i)));
+			(wheel as MeshInstance3D).rotate_object_local(Vector3.UP, delta * (5.0 + float(i)))
 
 func _build_engine_audio() -> void:
 	var sample_rate := 22050
