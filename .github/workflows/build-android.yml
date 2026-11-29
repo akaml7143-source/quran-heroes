@@ -1,5 +1,5 @@
 name: Build Quran Heroes Android APK
-run-name: Build Android APK v15
+run-name: Build Android APK v16
 on:
   push:
     branches: [main]
@@ -72,10 +72,10 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           test -s "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
-          godot --headless --verbose --path . --export-debug "Android" build/Quran-Heroes-v15.apk
-          test -s build/Quran-Heroes-v15.apk
+          godot --headless --verbose --path . --export-debug "Android" build/Quran-Heroes-v16.apk
+          test -s build/Quran-Heroes-v16.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Quran-Heroes-APK-v15
-          path: build/Quran-Heroes-v15.apk
+          name: Quran-Heroes-APK-v16
+          path: build/Quran-Heroes-v16.apk
           if-no-files-found: error
