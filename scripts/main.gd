@@ -962,19 +962,6 @@ func _build_car() -> void:
 	car_wheels = _make_kart_model(car, Color("#16b8e7"), Color("#f1c59b"), Color("#ffe05c"))
 	car.position = Vector3(0, 0.0, 0.0)
 
-func _build_car() -> void:
-	car = CharacterBody3D.new()
-	car.name = "PlayerCar"
-	add_child(car)
-	var car_collision := CollisionShape3D.new()
-	var car_shape := BoxShape3D.new()
-	car_shape.size = Vector3(2.0, 1.35, 3.5)
-	car_collision.shape = car_shape
-	car_collision.position = Vector3(0, 0.72, 0)
-	car.add_child(car_collision)
-	car_wheels = _make_kart_model(car, Color("#16b8e7"), Color("#f1c59b"), Color("#ffe05c"))
-	car.position = Vector3(0, 0.0, 0.0)
-
 func _add_car_detail(_origin: Vector3) -> void:
 	_add_car_box(Vector3(0, 0.62, -1.94), Vector3(1.55, 0.22, 0.12), Color("#33383d"))
 	_add_car_box(Vector3(-0.68, 0.9, -1.94), Vector3(0.34, 0.2, 0.08), Color("#fff1bd"))
