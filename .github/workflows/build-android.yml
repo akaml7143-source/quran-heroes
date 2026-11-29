@@ -73,9 +73,9 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           test -s "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
           godot --headless --verbose --path . --export-debug "Android" build/Quran-Heroes-v15.apk
-          test -s build/Quran-Heroes-v14.apk
+          test -s build/Quran-Heroes-v15.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Quran-Heroes-APK-v15
-          path: build/Quran-Heroes-v14.apk
+          path: build/Quran-Heroes-v15.apk
           if-no-files-found: error
