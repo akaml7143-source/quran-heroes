@@ -68,12 +68,15 @@ var child_origins: Array[Vector3] = []
 var child_phases: Array[float] = []
 var child_rigs: Array[Dictionary] = []
 var child_walk_clock := 0.0
+var rival_cars: Array[Node3D] = []
+var rival_clock := 0.0
 
 func _ready() -> void:
 	_load_player_profile()
 	_configure_controls()
 	_build_environment()
 	_build_car()
+	_build_rival_cars()
 	_build_engine_audio()
 	_build_camera()
 	_build_hud()
@@ -90,6 +93,7 @@ func _process(delta: float) -> void:
 			_on_time_expired()
 	_update_hud()
 	_update_city_children(delta)
+	_update_rival_cars(delta)
 
 func _physics_process(delta: float) -> void:
 	if car == null:
@@ -836,6 +840,71 @@ func _add_car_flag() -> Node3D:
 		stripe.material_override = stripe_mat
 		flag_root.add_child(stripe)
 	return flag_root
+
+func _build_rival_cars() -> void:
+	# Three colourful cartoon opponents circulate on the race avenue.
+	var paint_colors := [Color("#20a6e8"), Color("#f2b52b"), Color("#8d5be8")]
+	for i in range(3):
+		var rival := Node3D.new()
+		rival.name = "RivalKart_%d" % (i + 1)
+		add_child(rival)
+		var body := MeshInstance3D.new()
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = Vector3(1.85, 0.62, 3.25)
+		body.mesh = body_mesh
+		body.position.y = 0.68
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = paint_colors[i]
+		paint.roughness = 0.42
+		body.material_override = paint
+		rival.add_child(body)
+		var cabin := MeshInstance3D.new()
+		var cabin_mesh := BoxMesh.new()
+		cabin_mesh.size = Vector3(1.35, 0.72, 1.35)
+		cabin.mesh = cabin_mesh
+		cabin.position = Vector3(0, 1.22, -0.22)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color("#a9e8f5")
+		glass.metallic = 0.12
+		cabin.material_override = glass
+		rival.add_child(cabin)
+		for x in [-1.0, 1.0]:
+			for z in [-1.05, 1.05]:
+				var tire := MeshInstance3D.new()
+				var tire_mesh := CylinderMesh.new()
+				tire_mesh.top_radius = 0.39
+				tire_mesh.bottom_radius = 0.39
+				tire_mesh.height = 0.25
+				tire.mesh = tire_mesh
+				tire.rotation.z = PI / 2.0
+				tire.position = Vector3(x, 0.4, z)
+				var rubber := StandardMaterial3D.new()
+				rubber.albedo_color = Color("#20242a")
+				tire.material_override = rubber
+				rival.add_child(tire)
+		var bumper := MeshInstance3D.new()
+		var bumper_mesh := BoxMesh.new()
+		bumper_mesh.size = Vector3(1.9, 0.18, 0.22)
+		bumper.mesh = bumper_mesh
+		bumper.position = Vector3(0, 0.46, -1.68)
+		bumper.material_override = paint
+		rival.add_child(bumper)
+		rival.set_meta("lane", float(i - 1) * 4.0)
+		rival.set_meta("phase", float(i) * 0.34)
+		rival_cars.append(rival)
+
+func _update_rival_cars(delta: float) -> void:
+	if rival_cars.is_empty():
+		return
+	rival_clock += delta
+	for i in range(rival_cars.size()):
+		var rival := rival_cars[i]
+		var phase := rival_clock * (0.30 + float(i) * 0.035) + float(rival.get_meta("phase"))
+		var lane := float(rival.get_meta("lane"))
+		# Keep opponents on the marked roadway; their looping motion makes the race feel alive.
+		var z := -12.0 - fposmod(phase * 34.0, 142.0)
+		rival.position = Vector3(lane, 0.0, z)
+		rival.rotation.y = sin(phase * 0.8) * 0.035
 
 func _build_engine_audio() -> void:
 	var sample_rate := 22050
