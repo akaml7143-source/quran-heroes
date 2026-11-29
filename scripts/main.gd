@@ -187,6 +187,7 @@ func _build_environment() -> void:
 	_build_city_road_network()
 	_add_city_landmarks()
 	_build_ten_cities()
+	_build_race_showcase()
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -717,73 +718,72 @@ func _update_city_children(delta: float) -> void:
 		legs[0].rotation.x = -swing * 0.34
 		legs[1].rotation.x = swing * 0.34
 
+func _kart_piece(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, size_scale: Vector3, material: Material) -> MeshInstance3D:
+	var piece := MeshInstance3D.new()
+	piece.mesh = mesh
+	piece.position = pos
+	piece.scale = size_scale
+	piece.material_override = material
+	parent.add_child(piece)
+	return piece
+
+func _make_kart_model(parent: Node3D, paint_color: Color, driver_color: Color, helmet_color: Color) -> Array[MeshInstance3D]:
+	var wheels: Array[MeshInstance3D] = []
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = paint_color
+	paint.roughness = 0.34
+	paint.metallic = 0.12
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 0.48
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color("#202b38")
+	trim.roughness = 0.48
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#9ce9f4")
+	glass.roughness = 0.18
+	glass.metallic = 0.2
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color("#171d27")
+	rubber.roughness = 0.92
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color("#e7f2f4")
+	chrome.metallic = 0.72
+	chrome.roughness = 0.22
+	var lamp := StandardMaterial3D.new()
+	lamp.albedo_color = Color("#fff5bd")
+	lamp.emission_enabled = true
+	lamp.emission = Color("#ffe7a0")
+	lamp.emission_energy_multiplier = 0.65
+
+	# Low, rounded chassis and a bulbous racing nose give each kart a toy-like silhouette.
+	var chassis := BoxMesh.new()
+	chassis.size = Vector3(1.62, 0.34, 3.12)
+	_kart_piece(parent, chassis, Vector3(0, 0.48, 0.08), Vector3.ONE, trim)
+	var shell := SphereMesh.new()
+	shell.radius = 1.0
+	shell.height = 1.24
+	shell.radial_segments = 32
+	shell.rings = 20
+	_kart_piece(parent, shell, Vector3(0, 0.69, 0.08), Vector3(1.02, 0.43, 1.72), paint)
+	var nose := SphereMesh.new()
+	nose.radius = 1.0
+	nose.height = 1.1
+	_kart_piece(parent, nose, Vector3(0, 0.72, -1.16), Vector3(0.86, 0.32, 0.70), paint)
+	var hood_stripe := StandardMaterial3D.new()
+	hood_stripe.albedo_color = Color("#fff4d8")
+
 func _build_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
 	add_child(car)
 	var car_collision := CollisionShape3D.new()
 	var car_shape := BoxShape3D.new()
-	car_shape.size = Vector3(1.8, 1.25, 3.45)
+	car_shape.size = Vector3(2.0, 1.35, 3.5)
 	car_collision.shape = car_shape
 	car_collision.position = Vector3(0, 0.72, 0)
 	car.add_child(car_collision)
-	var body := MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(2.0, 0.65, 3.8)
-	body.mesh = body_mesh
-	body.position.y = 0.75
-	var red := StandardMaterial3D.new()
-	red.albedo_color = Color("#c93632")
-	red.metallic = 0.25
-	body.material_override = red
-	car.add_child(body)
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.55, 0.75, 1.8)
-	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0, 1.35, -0.25)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color("#8dc6d8")
-	glass.metallic = 0.35
-	cabin.material_override = glass
-	car.add_child(cabin)
-	_add_car_detail(Vector3(0, 0, 0))
-	_add_car_box(Vector3(0, 0.58, -1.55), Vector3(1.78, 0.24, 0.8), Color("#d9473e"))
-	_add_car_box(Vector3(0, 0.58, 1.55), Vector3(1.78, 0.24, 0.72), Color("#a92728"))
-	_add_car_box(Vector3(0, 0.7, -2.0), Vector3(1.65, 0.2, 0.12), Color("#363c42"))
-	_add_car_box(Vector3(0, 0.73, 1.98), Vector3(1.65, 0.2, 0.12), Color("#363c42"))
-	_add_car_box(Vector3(-1.1, 1.0, -0.25), Vector3(0.28, 0.22, 0.62), Color("#c93632"))
-	_add_car_box(Vector3(1.1, 1.0, -0.25), Vector3(0.28, 0.22, 0.62), Color("#c93632"))
-	for x in [-1.05, 1.05]:
-		for z in [-1.25, 1.25]:
-			var wheel := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.43
-			cylinder.bottom_radius = 0.43
-			cylinder.height = 0.28
-			wheel.mesh = cylinder
-			wheel.rotation.z = PI / 2.0
-			wheel.position = Vector3(x, 0.45, z)
-			var tire := StandardMaterial3D.new()
-			tire.albedo_color = Color("#202124")
-			wheel.material_override = tire
-			car.add_child(wheel)
-			car_wheels.append(wheel)
-			var hub := MeshInstance3D.new()
-			var hub_mesh := CylinderMesh.new()
-			hub_mesh.top_radius = 0.19
-			hub_mesh.bottom_radius = 0.19
-			hub_mesh.height = 0.31
-			hub.mesh = hub_mesh
-			hub.rotation.z = PI / 2.0
-			var hub_material := StandardMaterial3D.new()
-			hub_material.albedo_color = Color("#b9c3c9")
-			hub_material.metallic = 0.82
-			hub.material_override = hub_material
-			wheel.add_child(hub)
-	var flag_pole := _add_car_flag()
-	car.add_child(flag_pole)
-	car.position = Vector3(0, 0.0, 0)
+	car_wheels = _make_kart_model(car, Color("#16b8e7"), Color("#f1c59b"), Color("#ffe05c"))
+	car.position = Vector3(0, 0.0, 0.0)
 
 func _add_car_detail(_origin: Vector3) -> void:
 	_add_car_box(Vector3(0, 0.62, -1.94), Vector3(1.55, 0.22, 0.12), Color("#33383d"))
@@ -842,53 +842,31 @@ func _add_car_flag() -> Node3D:
 	return flag_root
 
 func _build_rival_cars() -> void:
-	# Three colourful cartoon opponents circulate on the race avenue.
-	var paint_colors := [Color("#20a6e8"), Color("#f2b52b"), Color("#8d5be8")]
+	# Bright, individually coloured karts with little drivers make the race readable at a glance.
+	var paint_colors := [Color("#ff765d"), Color("#f6c84e"), Color("#9b79ee")]
+	var driver_colors := [Color("#e3a77f"), Color("#9b6748"), Color("#f0c39e")]
+	var helmets := [Color("#fff0c2"), Color("#f8f4e8"), Color("#75e1d0")]
 	for i in range(3):
 		var rival := Node3D.new()
 		rival.name = "RivalKart_%d" % (i + 1)
 		add_child(rival)
-		var body := MeshInstance3D.new()
-		var body_mesh := BoxMesh.new()
-		body_mesh.size = Vector3(1.85, 0.62, 3.25)
-		body.mesh = body_mesh
-		body.position.y = 0.68
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = paint_colors[i]
-		paint.roughness = 0.42
-		body.material_override = paint
-		rival.add_child(body)
-		var cabin := MeshInstance3D.new()
-		var cabin_mesh := BoxMesh.new()
-		cabin_mesh.size = Vector3(1.35, 0.72, 1.35)
-		cabin.mesh = cabin_mesh
-		cabin.position = Vector3(0, 1.22, -0.22)
-		var glass := StandardMaterial3D.new()
-		glass.albedo_color = Color("#a9e8f5")
-		glass.metallic = 0.12
-		cabin.material_override = glass
-		rival.add_child(cabin)
-		for x in [-1.0, 1.0]:
-			for z in [-1.05, 1.05]:
-				var tire := MeshInstance3D.new()
-				var tire_mesh := CylinderMesh.new()
-				tire_mesh.top_radius = 0.39
-				tire_mesh.bottom_radius = 0.39
-				tire_mesh.height = 0.25
-				tire.mesh = tire_mesh
-				tire.rotation.z = PI / 2.0
-				tire.position = Vector3(x, 0.4, z)
-				var rubber := StandardMaterial3D.new()
-				rubber.albedo_color = Color("#20242a")
-				tire.material_override = rubber
-				rival.add_child(tire)
-		var bumper := MeshInstance3D.new()
-		var bumper_mesh := BoxMesh.new()
-		bumper_mesh.size = Vector3(1.9, 0.18, 0.22)
-		bumper.mesh = bumper_mesh
-		bumper.position = Vector3(0, 0.46, -1.68)
-		bumper.material_override = paint
-		rival.add_child(bumper)
+		var wheels := _make_kart_model(rival, paint_colors[i], driver_colors[i], helmets[i])
+		rival.set_meta("wheels", wheels)
+		rival.set_meta("lane", float(i - 1) * 4.0)
+		rival.set_meta("phase", float(i) * 0.34)
+		rival_cars.append(rival)
+
+func _build_rival_cars() -> void:
+	# Bright, individually coloured karts with little drivers make the race readable at a glance.
+	var paint_colors := [Color("#ff765d"), Color("#f6c84e"), Color("#9b79ee")]
+	var driver_colors := [Color("#e3a77f"), Color("#9b6748"), Color("#f0c39e")]
+	var helmets := [Color("#fff0c2"), Color("#f8f4e8"), Color("#75e1d0")]
+	for i in range(3):
+		var rival := Node3D.new()
+		rival.name = "RivalKart_%d" % (i + 1)
+		add_child(rival)
+		var wheels := _make_kart_model(rival, paint_colors[i], driver_colors[i], helmets[i])
+		rival.set_meta("wheels", wheels)
 		rival.set_meta("lane", float(i - 1) * 4.0)
 		rival.set_meta("phase", float(i) * 0.34)
 		rival_cars.append(rival)
@@ -901,10 +879,12 @@ func _update_rival_cars(delta: float) -> void:
 		var rival := rival_cars[i]
 		var phase := rival_clock * (0.30 + float(i) * 0.035) + float(rival.get_meta("phase"))
 		var lane := float(rival.get_meta("lane"))
-		# Keep opponents on the marked roadway; their looping motion makes the race feel alive.
 		var z := -12.0 - fposmod(phase * 34.0, 142.0)
 		rival.position = Vector3(lane, 0.0, z)
 		rival.rotation.y = sin(phase * 0.8) * 0.035
+		var wheels: Array = rival.get_meta("wheels", [])
+		for wheel in wheels:
+			(wheel as MeshInstance3D).rotate_object_local(Vector3.UP, delta * (5.0 + float(i)));
 
 func _build_engine_audio() -> void:
 	var sample_rate := 22050
